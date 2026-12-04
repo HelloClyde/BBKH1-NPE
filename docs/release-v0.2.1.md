@@ -1,4 +1,4 @@
-# 诺亚舟NPE v0.2.1（本地候选）
+# 诺亚舟NPE v0.2.1（预发布）
 
 新增“更多设置 → 操作与动画”：原版四帧/每步一帧、可调连发等待和间隔。
 每步一帧在成功移动一格后切换左/右脚，不再先原地播完整套动画；撞墙和原地剧情不换脚。
@@ -8,5 +8,16 @@
 保持游戏毫秒时钟连续。片头按键直接跳到标题，剧情动画保留原来行为。
 旧版游戏存档、触摸配置与主机设置继续可读，主机设置保存后升级为第二版双份记录。
 
-本地文件为 `dist/H1NPE.bda`、`dist/H1NPE-install.zip`。
-未打标签或发布；测试范围见 `docs/verification.md` 与 `docs/evidence/release-v0.2.1.json`。
+适用于步步高 H1 / Y100 V1.41 原生 BDA 环境，作者 HelloClyde。
+引擎固定到 `9eaf00e2b4d895e45a254ef8aefbcf9e837e1cd4`，SDK 固定到
+`067fe072477861dfc8949d7b1a55279fb92d2548`。
+
+下载 `BBKH1-NPE-v0.2.1-install.zip`，解压后将 `应用` 与 `NPE` 文件夹合并到 H1 的 A 盘，
+从桌面启动“诺亚舟NPE”。游戏 `.npe` 文件需自行准备，安装包不包含游戏和个人存档。
+完整源码及两个固定依赖见 `BBKH1-NPE-v0.2.1-source.zip`，全部附件的校验值见 `SHA256SUMS.txt`。
+
+本次 BDA 已通过 MIPS 定向回归与真机启动、片头跳过、菜单设置、移动换脚、短按/长按及计时检查，
+未覆盖全游戏流程或整体性能验收。真机测试的 BDA SHA-256 为：
+`443959f46f207ff08d6a419da328f1ff64070e3d3250cf225253b7942e9afd17`。
+测试范围见 [验证记录](https://github.com/HelloClyde/BBKH1-NPE/blob/v0.2.1/docs/verification.md)。
+`docs/evidence/release-v0.2.1.json` 保留本地验收时的状态，发布构建与附件校验由本标签对应的 Actions 执行。

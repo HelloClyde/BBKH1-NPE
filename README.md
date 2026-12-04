@@ -15,11 +15,11 @@ v0.2.1 新增“每步一帧”、连发等待/间隔设置、400% 原版动画�
 
 适用于步步高 **H1 / Y100 V1.41 原生 BDA 环境**。
 从 [GitHub Releases](https://github.com/HelloClyde/BBKH1-NPE/releases) 下载
-已发布的安装 ZIP，安装包包含程序和所需字体，游戏文件需自行准备。
-本地 v0.2.1 候选包为 `dist/H1NPE-install.zip`；尚未发布的版本不会出现在 Releases。
+v0.2.1 的 `BBKH1-NPE-v0.2.1-install.zip`，安装包包含程序和所需字体，游戏文件需自行准备。
+本地构建的安装包为 `dist/H1NPE-install.zip`。
 当前版本为预发布，验证范围见本文下方。
 
-解压 `dist/H1NPE-install.zip`，将 `应用` 和 `NPE` 两个文件夹合并到 H1 的 A 盘：
+解压安装 ZIP，将 `应用` 和 `NPE` 两个文件夹合并到 H1 的 A 盘：
 
 ```text
 A:\应用\程序\H1NPE.bda
@@ -206,12 +206,11 @@ CI 不携带游戏和固件，因此不会把 CI 成功描述为完整固件或�
 
 `v*` 标签触发 Release；标签须匹配 `VERSION`。发布复用同一次 CI 的构建产物，
 下载后校验 `SHA256SUMS.txt`，仅发布 job 具有写入权限。
-`v0.1.8` 使用预发布标记，含 BDA、安装 ZIP、完整源码 ZIP、构建/验证信息和 SHA256 清单。
+`v0.2.1` 使用预发布标记，含 BDA、安装 ZIP、完整源码 ZIP、构建/验证信息和 SHA256 清单。
 维护者在干净提交上执行 `python tools/package_release.py` 可生成 `dist/release/`。
 
 ## 感谢
 
-- HelloClyde：NPE 引擎和 BBKH1-GBA 项目，提供引擎实现及 H1 硬件适配参考。
 - MrDefinition1999：H1 BDA SDK、资源格式与原生接口验证资料。
 - Noto Sans CJK 字体贡献者：暂停菜单字形的字体来源；游戏内原生字库来源见上游 `FONT-PROVENANCE.txt`。
 
