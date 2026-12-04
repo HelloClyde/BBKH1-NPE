@@ -65,7 +65,7 @@ class WalkTimingMachine(RenderMachine):
             assert not self.quit_wait, 'Quit committed an unfinished pose'
             self.presented.append(self.last_tick*1000//80)
 
-    def walk(self, start_tick, parameter=10, quit_wait=False):
+    def walk(self, start_tick, parameter=10, quit_wait=False, speed=100):
         self.now = start_tick
         self.last_tick = start_tick
         self.before = self.read(self.video_address, BYTES)
@@ -73,10 +73,12 @@ class WalkTimingMachine(RenderMachine):
         self.wait_polls = 0
         self.quit_wait, self.quit_sent = quit_wait, False
         self.testing = self.advance = True
-        result, _ = self.call('commit_world_walk', 0x81120000, 0x81121000, parameter)
+        self.word(self.symbols['settings']+80,speed)
+        result, _ = self.call('commit_player_walk', 0x81120000, 0x81121000, parameter)
         self.testing = self.advance = False
         start_ms = start_tick*1000//80
-        deadline = (((start_ms*64//1000)+max(1, parameter*64//1000))*1000+63)//64
+        hz=64*speed//100
+        deadline = (((start_ms*hz//1000)+max(1, parameter*64//1000))*1000+hz-1)//hz
         if quit_wait:
             assert result == 1 and not self.presented
             assert self.read(self.video_address, BYTES) == self.before
@@ -85,6 +87,7 @@ class WalkTimingMachine(RenderMachine):
             if parameter:
                 assert deadline <= self.presented[0] < deadline+50, (start_ms, deadline, self.presented)
         return dict(start_tick=start_tick, parameter_ms=parameter,
+                    speed_percent=speed,
                     native_deadline_ms=deadline if parameter else start_ms,
                     observed_present_ms=self.presented, wait_polls=self.wait_polls,
                     interrupted=quit_wait)
@@ -105,6 +108,7 @@ def main():
     m.write(0x81121000, bytes([3])*28800)
     rows = [m.walk(start) for start in [0, 1, 2, 5, 6, 79, 80]]
     rows.append(m.walk(5, 0))
+    rows.extend(m.walk(start,speed=speed) for speed in (150,200) for start in (0,1,5,79))
     m.write(0x81121000, bytes([7])*28800)
     rows.append(m.walk(0, quit_wait=True))
     pointer = 0x81130000

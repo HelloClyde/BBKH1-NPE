@@ -1,0 +1,59 @@
+{
+  "ok": true,
+  "formal_bda_sha256": "47b208da0ecda1f5f0e21a994d6842b15d3780c1bd398454b3f080ffbf520de0",
+  "hardware_tested": false,
+  "errors": {
+    "ok": true,
+    "kind": "MIPS BDA with mock H1 services",
+    "cases": [
+      "cancel restores firmware native window",
+      "malformed NPE releases resources and restores window",
+      "missing font tears down PCM and game window",
+      "unsupported PCM stays silent and permits exit",
+      "touch choose another game cleans up then cancellation restores desktop"
+    ]
+  },
+  "gameplay": {
+    "test_bda_sha256": "331a32d2f186e54b58f26f45a1cdcd1c9dff3f26cf1c0ce2eb60d860eab3fe69",
+    "test_build": "H1NPE-test-new-game",
+    "report": {
+      "ok": true,
+      "kind": "Actual MIPS BDA with mock firmware services",
+      "seconds": 5.34,
+      "game_bytes": 3751913,
+      "frames": 22,
+      "pcm_submissions": 2,
+      "pcm_nonzero": true,
+      "assertions": [
+        "GBK file path",
+        "NPE parse",
+        "native fonts",
+        "game picture",
+        "input quit",
+        "stack/register preservation",
+        "no leaked allocations/files",
+        "PCM teardown",
+        "physical Back does not quit",
+        "slot 2 saved in GBK directory",
+        "touch display toggle",
+        "pause/resume",
+        "sound OFF emits silence"
+      ],
+      "hardware_tested": false,
+      "gameplay": true
+    }
+  },
+  "storage": {
+    "test_bda_sha256": "827a888895d60dfb4c1fe59874ceb11ab2f387d2b34770455b5f9f117bba6da3",
+    "test_build": "H1NPE-test-storage",
+    "report": {
+      "ok": true,
+      "kind": "MIPS storage probe with mock H1 filesystem",
+      "slots_saved": 3,
+      "slots_restored": 3,
+      "corrupt_rejected": true,
+      "failed_load_preserves_world": true,
+      "stdio_element_counts": true
+    }
+  }
+}

@@ -53,7 +53,9 @@ def verify(record_path=None):
         for i, name in enumerate(names):
             active=3 if layout['item_count']==8 and selected==2 else selected
             label(picture, name, 40, layout['text_y']+i*layout['row_step'], white, (56, 120, 108) if i == active else (32, 60, 69))
-        label(picture, '退出前请在游戏菜单中保存进度。', 24, 248, (191, 207, 207), (16, 32, 42))
+        label(picture, layout.get('footer','退出前请在游戏菜单中保存进度。'), 24, 248, (191, 207, 207), (16, 32, 42))
+        if layout.get('more_settings'):
+            label(picture,'更多设置',338,247,white,(56,120,108))
     picture = Image.open(ROOT/captures['gameplay']).convert('RGB')
     for i, name in enumerate(['左', '右', '上', '下', '确认', '对话', '返回', '菜单']):
         label(picture, name, i*60+(21 if i < 4 else 12), 245, white, (32, 60, 69))

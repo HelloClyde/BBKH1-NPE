@@ -1,0 +1,202 @@
+{
+  "ok": true,
+  "kind": "Actual release MIPS upstream walk callback with mock 80-Hz H1 ABI",
+  "bda_sha256": "47b208da0ecda1f5f0e21a994d6842b15d3780c1bd398454b3f080ffbf520de0",
+  "cases": [
+    {
+      "start_tick": 0,
+      "parameter_ms": 10,
+      "speed_percent": 100,
+      "native_deadline_ms": 16,
+      "observed_present_ms": [
+        62
+      ],
+      "wait_polls": 1,
+      "interrupted": false
+    },
+    {
+      "start_tick": 1,
+      "parameter_ms": 10,
+      "speed_percent": 100,
+      "native_deadline_ms": 16,
+      "observed_present_ms": [
+        25
+      ],
+      "wait_polls": 0,
+      "interrupted": false
+    },
+    {
+      "start_tick": 2,
+      "parameter_ms": 10,
+      "speed_percent": 100,
+      "native_deadline_ms": 32,
+      "observed_present_ms": [
+        37
+      ],
+      "wait_polls": 0,
+      "interrupted": false
+    },
+    {
+      "start_tick": 5,
+      "parameter_ms": 10,
+      "speed_percent": 100,
+      "native_deadline_ms": 63,
+      "observed_present_ms": [
+        75
+      ],
+      "wait_polls": 0,
+      "interrupted": false
+    },
+    {
+      "start_tick": 6,
+      "parameter_ms": 10,
+      "speed_percent": 100,
+      "native_deadline_ms": 79,
+      "observed_present_ms": [
+        87
+      ],
+      "wait_polls": 0,
+      "interrupted": false
+    },
+    {
+      "start_tick": 79,
+      "parameter_ms": 10,
+      "speed_percent": 100,
+      "native_deadline_ms": 1000,
+      "observed_present_ms": [
+        1000
+      ],
+      "wait_polls": 0,
+      "interrupted": false
+    },
+    {
+      "start_tick": 80,
+      "parameter_ms": 10,
+      "speed_percent": 100,
+      "native_deadline_ms": 1016,
+      "observed_present_ms": [
+        1062
+      ],
+      "wait_polls": 1,
+      "interrupted": false
+    },
+    {
+      "start_tick": 5,
+      "parameter_ms": 0,
+      "speed_percent": 100,
+      "native_deadline_ms": 62,
+      "observed_present_ms": [
+        62
+      ],
+      "wait_polls": 0,
+      "interrupted": false
+    },
+    {
+      "start_tick": 0,
+      "parameter_ms": 10,
+      "speed_percent": 150,
+      "native_deadline_ms": 11,
+      "observed_present_ms": [
+        12
+      ],
+      "wait_polls": 0,
+      "interrupted": false
+    },
+    {
+      "start_tick": 1,
+      "parameter_ms": 10,
+      "speed_percent": 150,
+      "native_deadline_ms": 21,
+      "observed_present_ms": [
+        25
+      ],
+      "wait_polls": 0,
+      "interrupted": false
+    },
+    {
+      "start_tick": 5,
+      "parameter_ms": 10,
+      "speed_percent": 150,
+      "native_deadline_ms": 63,
+      "observed_present_ms": [
+        75
+      ],
+      "wait_polls": 0,
+      "interrupted": false
+    },
+    {
+      "start_tick": 79,
+      "parameter_ms": 10,
+      "speed_percent": 150,
+      "native_deadline_ms": 990,
+      "observed_present_ms": [
+        1000
+      ],
+      "wait_polls": 0,
+      "interrupted": false
+    },
+    {
+      "start_tick": 0,
+      "parameter_ms": 10,
+      "speed_percent": 200,
+      "native_deadline_ms": 8,
+      "observed_present_ms": [
+        12
+      ],
+      "wait_polls": 0,
+      "interrupted": false
+    },
+    {
+      "start_tick": 1,
+      "parameter_ms": 10,
+      "speed_percent": 200,
+      "native_deadline_ms": 16,
+      "observed_present_ms": [
+        25
+      ],
+      "wait_polls": 0,
+      "interrupted": false
+    },
+    {
+      "start_tick": 5,
+      "parameter_ms": 10,
+      "speed_percent": 200,
+      "native_deadline_ms": 63,
+      "observed_present_ms": [
+        75
+      ],
+      "wait_polls": 0,
+      "interrupted": false
+    },
+    {
+      "start_tick": 79,
+      "parameter_ms": 10,
+      "speed_percent": 200,
+      "native_deadline_ms": 993,
+      "observed_present_ms": [
+        1000
+      ],
+      "wait_polls": 0,
+      "interrupted": false
+    },
+    {
+      "start_tick": 0,
+      "parameter_ms": 10,
+      "speed_percent": 100,
+      "native_deadline_ms": 16,
+      "observed_present_ms": [],
+      "wait_polls": 2,
+      "interrupted": true
+    }
+  ],
+  "assertions": [
+    "64-Hz phase converted on an 80-Hz host clock",
+    "LCD unchanged during wait",
+    "wait before actual LCD present",
+    "no fixed 67 ms hold",
+    "quit aborts unfinished pose and is requeued",
+    "zero wait commits",
+    "no leaked allocations/files"
+  ],
+  "hardware_tested": false
+}

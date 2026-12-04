@@ -6,11 +6,15 @@
 
 H1 桌面和应用列表显示名称为 **诺亚舟NPE**；安装文件名为 `H1NPE.bda`。
 
+当前源码版本 **v0.2.0**，同步上游 `9eaf00e`（v0.2.19 后的行走速度设置）。
+新增地图视野、实体按键映射及三档行走速度，见 [迁移说明](docs/upstream-v0.2.md)。
+
 ## 快速开始
 
 适用于步步高 **H1 / Y100 V1.41 原生 BDA 环境**。
 从 [GitHub Releases](https://github.com/HelloClyde/BBKH1-NPE/releases) 下载
-`BBKH1-NPE-v0.1.8-install.zip`，安装包包含程序和所需字体，游戏文件需自行准备。
+已发布的安装 ZIP，安装包包含程序和所需字体，游戏文件需自行准备。
+本地 v0.2.0 候选包为 `dist/H1NPE-install.zip`；尚未发布的版本不会出现在 Releases。
 当前版本为预发布，验证范围见本文下方。
 
 解压 `dist/H1NPE-install.zip`，将 `应用` 和 `NPE` 两个文件夹合并到 H1 的 A 盘：
@@ -35,11 +39,19 @@ A:\NPE\assets\gbk16-native.bin
 
 | 地图与触摸操作栏 | 暂停与显示设置 |
 | --- | --- |
-| ![地图与中文触摸栏](assets/screenshots/gameplay-v0.1.8.png) | ![中文暂停菜单](assets/screenshots/pause-v0.1.8.png) |
+| ![扩展地图与中文触摸栏](assets/screenshots/gameplay-v0.2.0.png) | ![中文暂停菜单](assets/screenshots/pause-v0.2.0.png) |
 
 | 音量调节 | 作者与版本 |
 | --- | --- |
-| ![音量调节](assets/screenshots/volume-50-v0.1.8.png) | ![关于：作者 HelloClyde](assets/screenshots/about-v0.1.8.png) |
+| ![音量调节](assets/screenshots/volume-50-v0.2.0.png) | ![关于：作者 HelloClyde](assets/screenshots/about-v0.2.0.png) |
+
+| 地图视野设置 | 三档行走速度 |
+| --- | --- |
+| ![地图视野](assets/screenshots/view-settings-v0.2.0.png) | ![行走速度](assets/screenshots/speed-settings-v0.2.0.png) |
+
+| 扩展视野的对话 | 实体按键映射 |
+| --- | --- |
+| ![对话重排](assets/screenshots/dialogue-v0.2.0.png) | ![实体按键映射](assets/screenshots/keyboard-settings-v0.2.0.png) |
 
 | 修改当前游戏的触摸按键 | 选择字母和功能键 |
 | --- | --- |
@@ -53,7 +65,7 @@ A:\NPE\assets\gbk16-native.bin
 | --- | --- |
 | ![H1 桌面图标](assets/screenshots/npe-desktop-icon.png) | ![取消选择后返回桌面](assets/screenshots/npe-cancel-key-desktop.png) |
 
-地图、暂停、音量和关于截图来自 v0.1.8 正式 BDA；按键设置截图保留 v0.1.5，
+地图、对话、新设置、暂停、音量和关于截图来自 v0.2.0 正式模式 BDA；触摸按键设置截图保留 v0.1.5，
 战斗截图保留 v0.1.3 从独立测试存档进入的记录。
 桌面与取消截图保留早期采集时的 NPE 名称；
 当前构建显示名称为“诺亚舟NPE”。
@@ -76,10 +88,21 @@ A:\NPE\assets\gbk16-native.bin
 暂停菜单提供“继续游戏”“声音：开/关”“音量”“画面：2倍/1倍”“选择其他NPE”“退出程序”“触摸按键设置”“关于”八项。
 方向键选择，确认键执行，也可直接触摸选项；返回键关闭暂停菜单。
 “关于”页显示“作者：HelloClyde”和当前版本；返回键、确认键或触摸“返回菜单”回到暂停菜单。
+暂停菜单右下角“更多设置”（或翻页键）进入地图视野、行走速度和实体按键映射。
+地图可使用原始视野，或设置 7～40 行、15～60 列；默认扩展值为 14 行、25 列。
+H1 会将整个画面按比例适配到 480×240 区域，保留底栏；视野越大，字和图块越小。
+对话、菜单、地图名提示复用上游扩展布局；战斗和标题保留原始画面。
+行走速度提供 100%、150%、200%，只改变玩家走路动画节奏，剧情自动移动保留原速。
+实体按键映射覆盖方向、确认、返回、对话、U/P/N 功能及前项 J、后项 L；
+选择项目后按确认，再按实体键绑定，最后“保存返回”。翻页键或页底按钮切换两页。
+P 和 Escape 仍分别打开暂停菜单、退出；问答字母保持原样，不受映射影响。
+每游戏触摸按键仍单独配置，其功能键不会再次被实体按键映射转换。
 音量范围 0%～100%，每次调节 10%。选中“音量”时用左右键调节，确认键进入带触摸 - / + 的调节页。
 调节页用左右键或触摸 - / + 修改，返回键、确认键或“返回菜单”回到暂停菜单。
 100% 保持原始音量；0% 静音仍推进音频回调。声音开关独立保留，关闭再开启会恢复所选音量。
-音量仅调整本程序 PCM，不修改 H1 系统音量；本次运行换游戏时保留，重新启动默认 100%。
+音量仅调整本程序 PCM，不修改 H1 系统音量。v0.2.0 起，音量、静音、地图视野、
+行走速度和实体映射按游戏保存为游戏旁的 `.npe.h1cfg0` / `.npe.h1cfg1`。
+保存使用轮换的两份校验记录；损坏时回退到上一份有效配置。首次打开默认 100% 音量、原速、原始视野。
 暂停菜单停止游戏时钟和 PCM，继续后恢复；关闭声音仍推进音频服务的剧情回调。
 中文路径直接使用 H1 的 GBK 字节，目录解析避开 GBK 尾字节中的反斜杠。
 
@@ -97,7 +120,7 @@ v0.1.5 同时兼容固件两组左右方向键编号，修复其中一组没有�
 | 开发依赖 | 固定版本与用途 |
 | --- | --- |
 | [H1 BDA SDK](https://github.com/MrDefinition1999/bbk-h1-bda-sdk) | `vendor/h1-sdk`，提交 `067fe072477861dfc8949d7b1a55279fb92d2548`；H1 接口、打包和校验 |
-| [NPE 引擎](https://github.com/HelloClyde/noah-npe-engine) | `third_party/noah-npe-engine`，上游 v0.1.4，提交 `b7568fbf0fbff22e1e8f9761555a0e4a57fc907d`；GPL-2.0 源码及单独记录来源的原生字体 |
+| [NPE 引擎](https://github.com/HelloClyde/noah-npe-engine) | `third_party/noah-npe-engine`，提交见 `tools/build.py` 的 `NPE_COMMIT`；同步 v0.2.19 及其后的行走速度设置；GPL-2.0 源码及单独记录来源的原生字体 |
 | Windows GNU MIPS 工具链 | GCC 15.2.0；安装器验证归档 SHA256，工具前缀 `mipsel-none-elf-` |
 | Python / Git | Python 3.10+；CI 使用 Python 3.12 和 Windows runner，Git 用于固定依赖和源码打包 |
 | Pillow | 12.3.0，生成 H1 四份图标资源，锁定于 `requirements.txt` |
@@ -133,6 +156,8 @@ python tests/ci_smoke.py
 python tests/render_regression.py
 python tests/input_regression.py
 python tests/volume_regression.py
+python tests/walk_timing_regression.py
+python tests/preferences_regression.py
 python tests/mips_smoke.py --game '你的游戏.npe'
 python tests/error_paths.py --game '你的游戏.npe'
 python tools/build.py --toolchain .tools/toolchain/bin --test-new-game

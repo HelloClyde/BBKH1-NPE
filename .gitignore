@@ -5,6 +5,9 @@ __pycache__/
 *.pyc
 *.npe
 *.npes
+*.npe.h1keys
+*.h1cfg0
+*.h1cfg1
 *.log
 *.bda
 *.raw

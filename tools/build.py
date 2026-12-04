@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SDK = ROOT / 'vendor/h1-sdk'
 UPSTREAM = ROOT / 'third_party/noah-npe-engine'
 SDK_COMMIT = '067fe072477861dfc8949d7b1a55279fb92d2548'
-NPE_COMMIT = 'b7568fbf0fbff22e1e8f9761555a0e4a57fc907d'
+NPE_COMMIT = '9eaf00e2b4d895e45a254ef8aefbcf9e837e1cd4'
 CORE_SOURCES = ['main.c', 'sound_sdl.c', 'npe.c', 'audio.c', 'audio_decode.c',
                 'world.c', 'save.c', 'gbk.c', 'text.c']
 APP_SOURCES = ['src/runtime/entry.S', 'src/runtime/startup.c', 'src/libc/freestanding.c',
@@ -80,6 +80,22 @@ def main():
     # Keep the upstream checkout pristine; replace the controller adapter in
     # the reproducible build copy. Native H1 input already yields key events.
     shutil.copyfile(ROOT / 'src/platform/controller_h1.inc', core / 'controller_input.inc')
+    (core/'platform').mkdir(exist_ok=True)
+    shutil.copyfile(UPSTREAM/'npe-sdl/platform/settings_types.h', core/'platform/settings_types.h')
+    for name in ['settings', 'settings_ui']:
+        shutil.copyfile(ROOT/f'src/platform/{name}_h1.inc', core/f'{name}.inc')
+    # H1 owns PCM attenuation and has a fixed screen. Touch bindings already
+    # denote logical game keys, whereas physical keys pass through remapping.
+    main_source = (core/'main.c').read_text(encoding='utf-8')
+    mapping = 'event->key.keysym.sym=settings_keyboard(event->key.keysym.sym,game_pad_mode?*game_pad_mode:0);'
+    assert main_source.count(mapping) == 1
+    main_source = main_source.replace(mapping,
+        'if(!(event->key.keysym.mod & H1_LOGICAL_KEY)) ' + mapping +
+        '\n        event->key.keysym.mod &= ~H1_LOGICAL_KEY;')
+    volume = 'npe_sound_set_volume(&sound,settings.sound_muted?0:settings.volume);'
+    assert main_source.count(volume) == 1
+    main_source = main_source.replace(volume, 'npe_sound_set_volume(&sound,100);')
+    (core/'main.c').write_bytes(main_source.encode('utf-8'))
     flags = ['-EL', '-march=mips32', '-mabi=32', '-msoft-float', '-mno-abicalls', '-G0',
              '-fno-pic', '-O2', '-ffreestanding', '-fno-builtin', '-fno-stack-protector',
              '-fno-strict-aliasing', '-ffunction-sections', '-fdata-sections', '-g0',
@@ -88,7 +104,7 @@ def main():
              f'-DH1_TRACE={int(args.debug)}', f'-DH1_TEST_NEW_GAME={int(args.test_new_game)}', f'-DH1_TEST_STORAGE={int(args.test_storage)}',
              '-DH1_NPE_VERSION="'+(ROOT/'VERSION').read_text().strip()+'"', f'-ffile-prefix-map={ROOT}=h1-npe']
     flags += [v for folder in [ROOT/'src', ROOT/'src/libc/include', ROOT/'src/platform',
-                               SDK/'sdk/include', core] for v in ['-I', str(folder)]]
+                               SDK/'sdk/include', core, core/'platform'] for v in ['-I', str(folder)]]
     inputs = hashlib.sha256()
     for folder in [ROOT/'src', SDK/'sdk/include', core]:
         for path in sorted(folder.rglob('*')):
@@ -140,7 +156,7 @@ def main():
     bda.with_suffix('.bda.sha256').write_text(f'{digest}  {bda.name}\n', encoding='ascii')
     metadata = dict(version=(ROOT/'VERSION').read_text().strip(), title=title, sha256=digest, bytes=len(data), sdk_commit=SDK_COMMIT,
                     npe_commit=NPE_COMMIT, compiler=version, entry='0x83c00020',
-                    screen='480x240 2x + 32px touch bar', audio='32000Hz S16 mono native PCM',
+                    screen='480x240 aspect fit, native 1x/2x + 32px touch bar', audio='32000Hz S16 mono native PCM',
                     hardware_tested=False,test_new_game=args.test_new_game,test_storage=args.test_storage,
                     icon='assets/npe-icon.png', icon_sha256=hashlib.sha256(icon.read_bytes()).hexdigest(),
                     payload_sha256=hashlib.sha256(data[PAYLOAD_OFFSET:]).hexdigest())
@@ -157,6 +173,7 @@ def main():
         write_package_file(package, ROOT/'assets/README.md', 'NPE/assets/README.md')
         write_package_file(package, ROOT/'docs/verification.md','NPE/verification.md')
         write_package_file(package, ROOT/'docs/touch-keys.md','NPE/touch-keys.md')
+        write_package_file(package, ROOT/'docs/upstream-v0.2.md','NPE/docs/upstream-v0.2.md')
         write_package_file(package, ROOT/'assets/licenses/NotoSansCJK-OFL.txt', 'NPE/assets/NotoSansCJK-OFL.txt')
         write_package_file(package, ROOT/'assets/licenses/GPL-2.0.txt','NPE/assets/GPL-2.0.txt')
     archive = dest/(name+'-install.zip')

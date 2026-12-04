@@ -18,8 +18,9 @@ def main():
     metadata = json.loads((ROOT/'dist/H1NPE.build.json').read_text())
     assert metadata['version'] == version and not metadata['test_new_game'] and not metadata['test_storage']
     assert metadata['compiler'].endswith('15.2.0')
-    assert metadata['sdk_commit'] == '067fe072477861dfc8949d7b1a55279fb92d2548'
-    assert metadata['npe_commit'] == 'b7568fbf0fbff22e1e8f9761555a0e4a57fc907d'
+    from build import SDK_COMMIT,NPE_COMMIT
+    assert metadata['sdk_commit'] == SDK_COMMIT
+    assert metadata['npe_commit'] == NPE_COMMIT
     if args.require_verified:
         record = json.loads((ROOT/f'docs/evidence/release-v{version}.json').read_text())
         assert record['bda_sha256'] == metadata['sha256'], 'Release BDA differs from verified build'
@@ -30,6 +31,12 @@ def main():
         for name, digest in record.get('evidence_sha256', {}).items():
             assert hashlib.sha256((ROOT/name).read_bytes()).hexdigest() == digest, name
         assert not record['hardware_tested']
+        for key in ('preferences_evidence','walk_timing_evidence','firmware_evidence'):
+            if key in record:
+                evidence=json.loads((ROOT/record[key]).read_text(encoding='utf-8'))
+                assert evidence['ok'] and evidence['bda_sha256']==metadata['sha256']
+                assert not evidence['hardware_tested']
+                print('PASS exact '+key+' identity')
         if record.get('menu_language') == 'zh-CN':
             from verify_chinese_menu_evidence import verify
             verify(ROOT/record['menu_evidence'] if 'menu_evidence' in record else None)

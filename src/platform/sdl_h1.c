@@ -6,10 +6,14 @@
 #include "diagnostics.h"
 #include "menu_font.h"
 #include "touch_keys.h"
+#include "preferences.h"
 
 char h1_npe_game_path[264];
 uint16_t *h1_npe_mode;
 int h1_npe_choose_again;
+NpeSettings *h1_npe_preferences;
+static Uint8 keyboard_state[SDL_NUM_SCANCODES];
+static int logical_width=240,logical_height=120;
 static SDL_Window window;
 static SDL_Renderer renderer;
 static SDL_Texture *display;
@@ -140,6 +144,9 @@ static void editor_show(uint32_t *out) {
         label(out,"字母、数字、方向和功能键",24,248,0xbfcfcf);
     }
 }
+static void show(void);
+static void menu_begin(void);
+#include "settings_panel_h1.inc"
 static void publish(volatile uint32_t *out) {
     int repaint=!published_valid || published_buffer!=out;
     for(unsigned i=0;i<480*272;++i) {
@@ -152,6 +159,7 @@ static void show(void) {
     volatile uint32_t *live=framebuffer();if(!live) return;
     uint32_t *out=composed;
     rect(out,0,0,480,272,0x10202a);
+    if(settings_panel_active){settings_panel_show(out);publish(live);return;}
     if(volume_active) {
         char value[48];snprintf(value,sizeof value,"当前音量：%d%%",volume_level);
         label(out,"音量调节",24,8,0xffffff);
@@ -181,14 +189,19 @@ static void show(void) {
             rect(out,24,40+i*MENU_ROW_STEP,432,MENU_ROW_HEIGHT,i==menu_cursor?0x38786c:0x203c45);
             label(out,names[i],40,41+i*MENU_ROW_STEP,0xffffff);
         }
-        label(out,"退出前请在游戏菜单中保存进度。",24,248,0xbfcfcf);
+        label(out,"退出前请先保存游戏进度。",24,248,0xbfcfcf);
+        rect(out,324,244,132,28,0x38786c);label(out,"更多设置",338,247,0xffffff);
         publish(live);
         return;
     }
     if(display) {
-        unsigned zoom=scale?2:1,w=240*zoom,h=120*zoom,ox=(480-w)/2,oy=(240-h)/2;
+        unsigned zoom=scale?2:1,sw=(unsigned)display->width,sh=(unsigned)display->height;
+        unsigned w=sw*zoom,h=sh*zoom;
+        if(w>480){w=480;h=sh*w/sw;}
+        if(h>240){h=240;w=sw*h/sh;}
+        unsigned ox=(480-w)/2,oy=(240-h)/2;
         for(unsigned y=0;y<h;++y) for(unsigned x=0;x<w;++x)
-            out[(oy+y)*480+ox+x]=display->pixels[(y/zoom)*240+x/zoom]&0xffffffu;
+            out[(oy+y)*480+ox+x]=display->pixels[(y*sh/h)*sw+x*sw/w]&0xffffffu;
     }
     for(int i=0;i<8;++i) {
         rect(out,i*60,240,59,32,0x203c45);
@@ -205,6 +218,8 @@ static void modified_key_event(SDL_Keycode k,int down,int repeat,Uint16 mod) {
     if(!k) return;
     SDL_Event e={0};e.type=down?SDL_KEYDOWN:SDL_KEYUP;e.key.keysym.sym=k;
     e.key.keysym.mod=mod;e.key.state=(Uint8)down;e.key.repeat=(Uint8)repeat;
+    e.key.keysym.scancode=SDL_GetScancodeFromKey(k);
+    if(!(mod&H1_LOGICAL_KEY))keyboard_state[e.key.keysym.scancode]=(Uint8)down;
     SDL_PushEvent(&e);
 }
 static void key_event(SDL_Keycode k,int down,int repeat) {
@@ -218,6 +233,12 @@ static void menu_begin(void) {
 static void menu_end(void) {
     if(!menu_active) return;
     clock_pause+=raw_ms()-menu_started;menu_active=0;editor=0;about_active=0;volume_active=0;
+    settings_panel_active=settings_capture=0;
+    if(h1_npe_preferences){
+        NpeSettings next=*h1_npe_preferences;next.volume=(unsigned)volume_level;next.sound_muted=!sound_enabled;
+        if(memcmp(&next,h1_npe_preferences,sizeof next)&&h1_npe_commit_preferences(&next))
+            h1_diag("SETTINGS_SAVE_FAILED volume/sound kept for current session");
+    }
     if(audio_open && !audio_paused) gba_audio_resume();
     show();h1_diag("PAUSE_END");
 }
@@ -275,8 +296,11 @@ static SDL_Keycode map_key(unsigned k) {
     static const char letters[45]={0,'q','w','e','r','t','y','u','a','s','d','f','g','h','j',0,
         'z','x','c','v','b','n',0,0,0,0,0,0,0,'i','o','p','k','l',0,0,'m'};
     int quiz=h1_npe_mode && *h1_npe_mode==8;
-    if(!quiz && k==H1_KEY_Z) return SDLK_RETURN;
-    if(!quiz && k==H1_KEY_X) return SDLK_F4;
+    int bound=0;SDL_Keycode literal=k<45?letters[k]:0;
+    if(h1_npe_preferences)for(unsigned i=0;i<SETTINGS_KEYS;++i)
+        if(h1_npe_preferences->keys[i]==literal)bound=1;
+    if(!quiz && !settings_capture && !bound && k==H1_KEY_Z) return SDLK_RETURN;
+    if(!quiz && !settings_capture && !bound && k==H1_KEY_X) return SDLK_F4;
     switch(k) {
     case H1_KEY_UP:return SDLK_UP;case H1_KEY_DOWN:return SDLK_DOWN;
     case H1_KEY_LEFT:return SDLK_LEFT;case H1_KEY_RIGHT:return SDLK_RIGHT;
@@ -290,13 +314,20 @@ static SDL_Keycode map_key(unsigned k) {
 static void transition(unsigned k,int down,Uint32 now) {
     if(k<1 || k>44 || held[k]==down) return;
     held[k]=(Uint8)down;
-    if(!down) { if(!menu_active) key_event(map_key(k),0,0);return; }
+    if(!down) {
+        SDL_Keycode sym=map_key(k);keyboard_state[SDL_GetScancodeFromKey(sym)]=0;
+        if(menu_active)h1_npe_paused_key_release(sym);
+        else key_event(sym,0,0);
+        return;
+    }
     repeat_at[k]=now+350;
     if(k==H1_KEY_ESCAPE) { SDL_Event e={0};e.type=SDL_QUIT;SDL_PushEvent(&e);return; }
+    if(settings_capture){settings_panel_key(map_key(k));return;}
     if(k==H1_KEY_P && (!h1_npe_mode || *h1_npe_mode!=8)) {
         if(menu_active) menu_end();else menu_begin();return;
     }
     SDL_Keycode sym=map_key(k);
+    if(settings_panel_active){settings_panel_key(sym);return;}
     if(volume_active) {
         if(sym==SDLK_LEFT) volume_adjust(-10);
         else if(sym==SDLK_RIGHT) volume_adjust(10);
@@ -309,6 +340,7 @@ static void transition(unsigned k,int down,Uint32 now) {
     }
     if(editor) { editor_key(sym);return; }
     if(menu_active) {
+        if(sym==SDLK_PAGEUP||sym==SDLK_PAGEDOWN){h1_npe_open_settings();return;}
         if(menu_cursor==MENU_VOLUME && (sym==SDLK_LEFT || sym==SDLK_RIGHT)) {
             volume_adjust(sym==SDLK_LEFT?-10:10);return;
         }
@@ -346,6 +378,13 @@ static int volume_hit(int x,int y) {
     }
     return -1;
 }
+static int repeats_direction(SDL_Keycode key){
+    if(h1_npe_preferences&&(!h1_npe_mode||*h1_npe_mode!=8)){
+        for(unsigned i=0;i<4;++i)if(h1_npe_preferences->keys[i]==key)return 1;
+        return 0;
+    }
+    return key==SDLK_UP||key==SDLK_DOWN||key==SDLK_LEFT||key==SDLK_RIGHT;
+}
 void SDL_PumpEvents(void) {
     audio_pump();Uint32 now=raw_ms();
     for(unsigned n=0;n<64;++n) {
@@ -360,7 +399,9 @@ void SDL_PumpEvents(void) {
             int x,y;pen_button=-1;
             if(h1_touch_position(&x,&y)) {
                 int row=menu_hit(x,y);
-                if(volume_active) {
+                if(settings_panel_active){pen_button=100+settings_panel_hit(x,y);}
+                else if(menu_active&&!volume_active&&!about_active&&!editor&&x>=324&&x<456&&y>=244){pen_button=90;}
+                else if(volume_active) {
                     int hit=volume_hit(x,y);if(hit>=0) pen_button=20+hit;
                 } else if(about_active) {
                     if(about_hit(x,y)) pen_button=16;
@@ -373,7 +414,10 @@ void SDL_PumpEvents(void) {
         } else if(code==8) {
             int x,y;
             if(h1_touch_position(&x,&y)) {
-                if(volume_active) {
+                if(settings_panel_active){
+                    if(pen_button>=100&&settings_panel_hit(x,y)==pen_button-100)settings_panel_touch(pen_button-100);
+                }else if(pen_button==90&&menu_active&&x>=324&&x<456&&y>=244){h1_npe_open_settings();}
+                else if(volume_active) {
                     if(pen_button>=20 && pen_button<=22 && volume_hit(x,y)==pen_button-20) {
                         if(pen_button==22) { volume_active=0;show(); }
                         else volume_adjust(pen_button==20?-10:10);
@@ -390,8 +434,9 @@ void SDL_PumpEvents(void) {
                 else if(!menu_active && pen_button>=0 && pen_button<8 && y>=240 && x/60==pen_button) {
                     if(pen_button==7) menu_begin();else {
                         const H1TouchChoice *choice=h1_touch_choice(touch_keys[pen_button].choice);
-                        modified_key_event(choice->key,1,0,choice->mod);
-                        modified_key_event(choice->key,0,0,choice->mod);
+                        Uint16 mod=choice->mod|(h1_npe_preferences?H1_LOGICAL_KEY:0);
+                        modified_key_event(choice->key,1,0,mod);
+                        modified_key_event(choice->key,0,0,mod);
                     }
                 }
             }
@@ -412,7 +457,7 @@ void SDL_PumpEvents(void) {
                 k==(c==1?H1_KEY_BACK:c==28?H1_KEY_ENTER:c==105?H1_KEY_LEFT:H1_KEY_RIGHT));
             transition(k,value,now);
             SDL_Keycode sym=map_key(k);
-            if(!menu_active && value && (sym==SDLK_UP || sym==SDLK_DOWN || sym==SDLK_LEFT || sym==SDLK_RIGHT) &&
+            if(!menu_active && value && repeats_direction(sym) &&
                 SDL_TICKS_PASSED(now,repeat_at[k])) { repeat_at[k]=now+90;key_event(sym,1,1); }
         }
     }
@@ -453,14 +498,19 @@ void SDL_SetWindowTitle(SDL_Window *w,const char *t) { (void)w;(void)t; }
 SDL_Renderer *SDL_GetRenderer(SDL_Window *w) { return w?&renderer:0; }
 SDL_Renderer *SDL_CreateRenderer(SDL_Window *w,int n,Uint32 f) { (void)n;(void)f;return w?&renderer:0; }
 void SDL_DestroyRenderer(SDL_Renderer *r) { (void)r; }
-int SDL_RenderSetLogicalSize(SDL_Renderer *r,int w,int h) { (void)r;return w==240 && h==120?0:-1; }
+int SDL_RenderSetLogicalSize(SDL_Renderer *r,int w,int h) {
+    (void)r;if(w<1||h<1||w>960||h>648)return -1;
+    logical_width=w;logical_height=h;return 0;
+}
 SDL_Texture *SDL_CreateTexture(SDL_Renderer *r,Uint32 f,int a,int w,int h) {
-    (void)r;(void)f;(void)a;return w==240 && h==120?calloc(1,sizeof(SDL_Texture)):0;
+    (void)r;(void)f;(void)a;if(w<1||h<1||w>960||h>648)return 0;
+    SDL_Texture *t=calloc(1,sizeof(*t)+(size_t)w*h*4);
+    if(t){t->width=w;t->height=h;}return t;
 }
 void SDL_DestroyTexture(SDL_Texture *t) { if(display==t) display=0;free(t); }
 int SDL_UpdateTexture(SDL_Texture *t,const void *rect_,const void *p,int pitch) {
-    (void)rect_;if(!t || !p || pitch<240*4) return -1;
-    for(unsigned y=0;y<120;++y) memcpy(t->pixels+y*240,(const Uint8 *)p+y*(unsigned)pitch,240*4);
+    (void)rect_;if(!t || !p || pitch<t->width*4) return -1;
+    for(int y=0;y<t->height;++y) memcpy(t->pixels+y*t->width,(const Uint8 *)p+y*(unsigned)pitch,(size_t)t->width*4);
     return 0;
 }
 int SDL_RenderClear(SDL_Renderer *r) { (void)r;return 0; }
@@ -510,5 +560,44 @@ void h1_npe_reset(void) {
     memset(repeat_at,0,sizeof repeat_at);last_scan=0;
     published_valid=0;published_buffer=0;
     editor=0;about_active=0;volume_active=0;editor_status=0;h1_touch_defaults(touch_keys);
+    h1_npe_preferences=0;memset(keyboard_state,0,sizeof keyboard_state);
+    settings_panel_active=settings_capture=0;
 }
 void h1_npe_load_keys(void) { h1_touch_load(touch_keys); }
+
+/* Only APIs used by the pinned NPE frontend are implemented here. */
+SDL_Scancode SDL_GetScancodeFromKey(SDL_Keycode key){
+    if(key>0&&key<128)return key;
+    if((key&0x40000000)&&((unsigned)key&0x3fffffffu)<256)return 256+(key&255);
+    return SDL_SCANCODE_UNKNOWN;
+}
+const Uint8 *SDL_GetKeyboardState(int *count){if(count)*count=SDL_NUM_SCANCODES;return keyboard_state;}
+const char *SDL_GetKeyName(SDL_Keycode key){
+    static char letter[2];
+    switch(key){
+    case SDLK_UP:return "上";case SDLK_DOWN:return "下";case SDLK_LEFT:return "左";case SDLK_RIGHT:return "右";
+    case SDLK_RETURN:return "确认";case SDLK_F4:return "返回";case SDLK_SPACE:return "空格";
+    case SDLK_BACKSPACE:return "删除";case SDLK_PAGEUP:return "上页";case SDLK_PAGEDOWN:return "下页";
+    case SDLK_ESCAPE:return "退出";case SDLK_F10:return "设置";
+    default:if(key>=33&&key<=126){letter[0]=(char)key;letter[1]=0;return letter;}return "";
+    }
+}
+void SDL_FilterEvents(int (*filter)(void *,SDL_Event *),void *data){
+    SDL_Event retained[64];unsigned count=0;
+    while(head!=tail){SDL_Event event=queue[head];head=(head+1)%64;
+        if(filter(data,&event))retained[count++]=event;}
+    head=tail=0;
+    for(unsigned i=0;i<count;++i)SDL_PushEvent(retained+i);
+}
+Uint8 SDL_GameControllerGetButton(void *pad,SDL_GameControllerButton button){(void)pad;(void)button;return 0;}
+Sint16 SDL_GameControllerGetAxis(void *pad,int axis){(void)pad;(void)axis;return 0;}
+void SDL_StopTextInput(void) {} /* H1 events already contain physical keys. */
+void SDL_RenderGetLogicalSize(SDL_Renderer *r,int *w,int *h){(void)r;*w=logical_width;*h=logical_height;}
+Uint32 SDL_GetWindowFlags(SDL_Window *w){(void)w;return 0;}
+void SDL_GetWindowSize(SDL_Window *w,int *width,int *height){(void)w;*width=480;*height=240;}
+void SDL_SetWindowSize(SDL_Window *w,int width,int height){(void)w;(void)height;scale=width>240;show();}
+int SDL_SetWindowFullscreen(SDL_Window *w,Uint32 flags){(void)w;(void)flags;return 0;}
+void SDL_RestoreWindow(SDL_Window *w){(void)w;}
+int SDL_ShowSimpleMessageBox(Uint32 flags,const char *title,const char *text,SDL_Window *w){
+    (void)flags;(void)w;h1_message_box(0,text,title,0);return 0;
+}

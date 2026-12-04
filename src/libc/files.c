@@ -9,7 +9,19 @@ FILE *fopen(const char *path,const char *mode) {
     /* Upstream asset paths use '/'; H1's native filesystem uses '\\'. */
     char native[320];size_t n=strlen(path);
     if(n>=sizeof native) return 0;
-    for(size_t i=0;i<=n;++i) native[i]=path[i]=='/'?'\\':path[i];
+    size_t out=0;int separator=0;
+    for(size_t i=0;i<n;++i){
+        unsigned c=(unsigned char)path[i],next=(unsigned char)path[i+1];
+        /* A GBK trail byte 0x5c is part of a character, never a separator. */
+        if(c>=0x81&&c<=0xfe&&next>=0x40&&next<=0xfe&&next!=0x7f){
+            native[out++]=path[i++];native[out++]=path[i];separator=0;continue;
+        }
+        if(c=='/'||c=='\\'){
+            if(separator)continue;
+            native[out++]='\\';separator=1;
+        }else {native[out++]=path[i];separator=0;}
+    }
+    native[out]=0;
     return (FILE *)h1_fopen(native,mode);
 }
 int fclose(FILE *f) { return h1_fclose((h1_file *)f); }

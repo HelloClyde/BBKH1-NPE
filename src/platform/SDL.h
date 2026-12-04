@@ -13,39 +13,58 @@ typedef uint32_t Uint32;
 typedef int32_t Sint32;
 typedef uint64_t Uint64;
 typedef int64_t Sint64;
+typedef int16_t Sint16;
+typedef int SDL_Scancode;
+typedef int SDL_JoystickID;
 typedef int32_t SDL_Keycode;
 typedef struct SDL_Window { int active; } SDL_Window;
 typedef struct SDL_Renderer { int active; } SDL_Renderer;
-typedef struct SDL_Texture { uint32_t pixels[240*120]; } SDL_Texture;
+typedef struct SDL_Texture { int width,height;uint32_t pixels[]; } SDL_Texture;
 typedef struct SDL_sem { unsigned count; } SDL_sem;
 typedef struct SDL_RWops { FILE *file; } SDL_RWops;
-typedef struct { SDL_Keycode sym; Uint16 mod; } SDL_Keysym;
+typedef struct { SDL_Keycode sym; Uint16 mod;SDL_Scancode scancode; } SDL_Keysym;
 typedef struct { Uint32 type; Uint8 state,repeat; SDL_Keysym keysym; } SDL_KeyboardEvent;
 typedef union SDL_Event {
     Uint32 type;
     SDL_KeyboardEvent key;
-    struct { Uint32 type; Uint8 event; } window;
-    struct { Uint32 type; void *data1,*data2; } user;
+    struct { Uint32 type; Uint8 event; Uint32 windowID; } window;
+    struct { Uint32 type; void *data1,*data2; int code; } user;
     struct { Uint32 type; int which; Uint8 button; } cbutton;
+    struct { Uint32 type; int which; Uint8 axis; Sint16 value; } caxis;
 } SDL_Event;
 typedef Uint32 SDL_AudioDeviceID;
 typedef struct { int freq; Uint16 format; Uint8 channels; Uint16 samples;
     void (*callback)(void *,Uint8 *,int); void *userdata; } SDL_AudioSpec;
 enum { SDL_QUIT=0x100,SDL_WINDOWEVENT=0x200,SDL_KEYDOWN=0x300,SDL_KEYUP,
+    SDL_MOUSEBUTTONDOWN=0x401,SDL_MOUSEBUTTONUP,SDL_JOYAXISMOTION=0x600,SDL_JOYHATMOTION=0x602,
+    SDL_JOYBUTTONDOWN=0x603,SDL_JOYBUTTONUP,SDL_FINGERDOWN=0x700,SDL_FINGERUP,SDL_FINGERMOTION,
+    SDL_CONTROLLERAXISMOTION=0x650,SDL_CONTROLLERBUTTONUP=0x652,SDL_USEREVENT=0x8000,
     SDL_CONTROLLERBUTTONDOWN=0x651,SDL_CONTROLLERDEVICEADDED=0x653,SDL_CONTROLLERDEVICEREMOVED,
     SDL_WINDOWEVENT_EXPOSED=3,SDL_CONTROLLER_BUTTON_B=1,SDL_CONTROLLER_BUTTON_START=6,
+    SDL_WINDOWEVENT_FOCUS_GAINED=12,
     SDL_AUDIO_PLAYING=1,SDL_PRESSED=1 };
 enum { SDLK_UNKNOWN=0,SDLK_BACKSPACE=8,SDLK_RETURN=13,SDLK_ESCAPE=27,SDLK_SPACE=32,
     SDLK_0='0',SDLK_8='8',SDLK_9='9',SDLK_EQUALS='=',
     SDLK_i='i',SDLK_j='j',SDLK_k='k',SDLK_l='l',SDLK_m='m',SDLK_n='n',SDLK_p='p',SDLK_u='u',
     SDLK_UP=0x40000052,SDLK_DOWN=0x40000051,SDLK_LEFT=0x40000050,SDLK_RIGHT=0x4000004f,
-    SDLK_F4=0x4000003d,SDLK_PAGEUP=0x4000004b,SDLK_PAGEDOWN=0x4000004e,
+    SDLK_F2=0x4000003b,SDLK_F4=0x4000003d,SDLK_F10=0x40000043,SDLK_PAGEUP=0x4000004b,SDLK_PAGEDOWN=0x4000004e,
     SDLK_DELETE=127,SDLK_KP_ENTER=0x40000058,KMOD_SHIFT=3,KMOD_CAPS=0x2000 };
 #define SDL_INIT_VIDEO 0x20u
 #define SDL_INIT_AUDIO 0x10u
 #define SDL_INIT_GAMECONTROLLER 0x2000u
 #define SDL_WINDOWPOS_CENTERED 0
 #define SDL_WINDOW_RESIZABLE 0
+#define SDL_WINDOW_FULLSCREEN 1
+#define SDL_WINDOW_MAXIMIZED 0x80
+#define SDL_NUM_SCANCODES 512
+#define SDL_SCANCODE_UNKNOWN 0
+#define SDL_CONTROLLER_BUTTON_MAX 21
+#define SDL_CONTROLLER_AXIS_LEFTX 0
+#define SDL_CONTROLLER_AXIS_LEFTY 1
+#define SDL_MESSAGEBOX_ERROR 0x10
+#define SDLCALL
+#define SDL_VERSION_ATLEAST(a,b,c) 0 /* H1 has no SDL vsync scheduler. */
+typedef int SDL_GameControllerButton;
 #define SDL_RENDERER_ACCELERATED 2
 #define SDL_RENDERER_PRESENTVSYNC 4
 #define SDL_RENDERER_SOFTWARE 1
@@ -68,6 +87,20 @@ SDL_Window *SDL_CreateWindow(const char *,int,int,int,int,Uint32);
 void SDL_DestroyWindow(SDL_Window *);
 SDL_Window *SDL_GetKeyboardFocus(void);
 void SDL_SetWindowTitle(SDL_Window *,const char *);
+Uint32 SDL_GetWindowFlags(SDL_Window *);
+void SDL_GetWindowSize(SDL_Window *,int *,int *);
+void SDL_SetWindowSize(SDL_Window *,int,int);
+int SDL_SetWindowFullscreen(SDL_Window *,Uint32);
+void SDL_RestoreWindow(SDL_Window *);
+void SDL_RenderGetLogicalSize(SDL_Renderer *,int *,int *);
+void SDL_StopTextInput(void);
+const char *SDL_GetKeyName(SDL_Keycode);
+SDL_Scancode SDL_GetScancodeFromKey(SDL_Keycode);
+const Uint8 *SDL_GetKeyboardState(int *);
+Uint8 SDL_GameControllerGetButton(void *,SDL_GameControllerButton);
+Sint16 SDL_GameControllerGetAxis(void *,int);
+void SDL_FilterEvents(int (*)(void *,SDL_Event *),void *);
+int SDL_ShowSimpleMessageBox(Uint32,const char *,const char *,SDL_Window *);
 SDL_Renderer *SDL_GetRenderer(SDL_Window *);
 SDL_Renderer *SDL_CreateRenderer(SDL_Window *,int,Uint32);
 void SDL_DestroyRenderer(SDL_Renderer *);
@@ -105,4 +138,5 @@ int SDL_SemWaitTimeout(SDL_sem *,Uint32);
 extern char h1_npe_game_path[264];
 void h1_npe_reset(void);
 void h1_npe_load_keys(void);
+void h1_npe_load_preferences(void);
 #endif
