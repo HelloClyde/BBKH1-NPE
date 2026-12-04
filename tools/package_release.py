@@ -89,7 +89,8 @@ def main():
                   dependencies=manifest['dependencies'], build=json.loads((ROOT/'dist/H1NPE.build.json').read_text()),
                   runtime_evidence=json.loads((ROOT/f'docs/evidence/release-{version}.json').read_text()),
                   ci_runtime='Actual MIPS cancellation/malformed-resource paths with mocked H1 services',
-                  full_firmware_in_ci=False, hardware_tested=False)
+                  full_firmware_in_ci=False)
+    record['hardware_tested'] = record['runtime_evidence']['hardware_tested']
     (output/'release-manifest.json').write_text(json.dumps(record, indent=2)+'\n', encoding='utf-8')
     files.append('release-manifest.json')
     (output/'SHA256SUMS.txt').write_text(''.join(

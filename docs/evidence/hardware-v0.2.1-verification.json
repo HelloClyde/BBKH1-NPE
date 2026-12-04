@@ -1,0 +1,187 @@
+{
+  "ok": true,
+  "version": "0.2.1",
+  "kind": "Physical H1 V1.41 over resident H1Debug",
+  "hardware_tested": true,
+  "validation_scope": "BDA install/readback, intro skip, menus/settings, per-step poses, short hold and clock smoke test; not full-game/performance certification",
+  "bda_sha256": "443959f46f207ff08d6a419da328f1ff64070e3d3250cf225253b7942e9afd17",
+  "resident_image_id": "0xe14aaef1",
+  "identity": "H1DEBUG/1 V1.41 RESIDENT",
+  "backup_sha256": "47b208da0ecda1f5f0e21a994d6842b15d3780c1bd398454b3f080ffbf520de0",
+  "readback_sha256": "443959f46f207ff08d6a419da328f1ff64070e3d3250cf225253b7942e9afd17",
+  "original_timing_measurement": {
+    "before": 19861502,
+    "after": 19861563,
+    "wall_seconds": 1.5244135000102688,
+    "approx_tick_hz": 40.01538952494785
+  },
+  "clock": {
+    "app_milliseconds_delta": 1525,
+    "raw_ticks_delta": 61,
+    "pc_seconds": 1.5244472000049427,
+    "selected_tick_hz": 40,
+    "config_files": [
+      {
+        "size": 112,
+        "version": 2,
+        "generation": 3,
+        "sha256": "faf5b0b429310cff5b69dce619a6bd07a82d1c8b07ee65a04a3130140f44a003"
+      },
+      {
+        "size": 100,
+        "version": 1,
+        "generation": 2,
+        "sha256": "15f1b93439435aed1d5d5149bc841cbf257f1b509b05d12809cdf729dba67017"
+      }
+    ],
+    "status_after": {
+      "version": 1,
+      "state": 1,
+      "usb_configured": 1,
+      "usb_fault": 0,
+      "usb_resets": 3,
+      "commands": 648498,
+      "bad_frames": 0,
+      "tick": 19906414,
+      "poll_count": 165935541,
+      "last_poll_tick": 19906414,
+      "resident_base": 2185995744,
+      "resident_size": 727360,
+      "keys_low": 0,
+      "keys_high": 0,
+      "exec_state": 0,
+      "last_error": 0
+    }
+  },
+  "opening": {
+    "pressed_key": "SPACE",
+    "before_active": 1,
+    "after_active": 0,
+    "after_mode": 7,
+    "skip_flag": 1,
+    "host_seconds": 0.3508865000039805,
+    "timing_scope": "PC press/release and state-query interval, not display scan timing"
+  },
+  "steps": [
+    {
+      "position": [
+        1,
+        43,
+        2
+      ],
+      "pose": 1
+    },
+    {
+      "position": [
+        1,
+        44,
+        2
+      ],
+      "pose": 0
+    },
+    {
+      "position": [
+        1,
+        45,
+        2
+      ],
+      "pose": 2
+    }
+  ],
+  "hold": {
+    "requested_hold_seconds": 0.4,
+    "host_observation_seconds": 0.6751960999972653,
+    "before": [
+      1,
+      45,
+      2
+    ],
+    "after": [
+      1,
+      42,
+      2
+    ],
+    "no_movement_after_release": true
+  },
+  "preferences": [
+    14,
+    25,
+    0,
+    100,
+    200,
+    1,
+    100,
+    50
+  ],
+  "native_save_confirmed_after_filesystem_commit": true,
+  "menu_pixels_equal_mips_fixtures": true,
+  "screenshots": {
+    "assets/screenshots/pause-v0.2.1.png": "49006c36b8704cf69b6ea209d0ed7b92b1917a25c481e2ca59e8b10ff6c37942",
+    "assets/screenshots/about-v0.2.1.png": "4893c5aa45a9cbea0e9382a108fdef3bb6a3347e40282cda37789fa45c9d107d",
+    "assets/screenshots/volume-50-v0.2.1.png": "29f06b10f924184f32317efed334a9aaa4d7976c8fb9688f267f3178ddff3511",
+    "assets/screenshots/step-options-v0.2.1.png": "5b79f2201b4d4c3159ff75611d52477755cb3f010bb3d67e8eac669d6c5ed85d",
+    "assets/screenshots/skip-to-title-v0.2.1.png": "771dc492d943e3607a467ee97d7610d89ab03a510d3d417a0c7ca4ff925943f6",
+    "assets/screenshots/gameplay-v0.2.1.png": "771dc492d943e3607a467ee97d7610d89ab03a510d3d417a0c7ca4ff925943f6",
+    "assets/screenshots/step-1-v0.2.1.png": "694155c5cace28cf58a355fb8a8491928e02e6084b922ee11eaedde9791288d0",
+    "assets/screenshots/step-2-v0.2.1.png": "3d9dab799d0379d4fd1b02ed444d21aa7c867abe59a3730fdba65a9d19ecda56",
+    "assets/screenshots/after-short-hold-v0.2.1.png": "2f4301b00a7f255627cd740301b8fad20094fa7c3d2519b51078743cdeb95bbf"
+  },
+  "source_sha256": {
+    "src/app.c": "d77a67652e21856186fe5118ee26301c12af1680d0e9782fd7a4c48397cdaeaf",
+    "src/libc/files.c": "1a11a8cf92b7dda402a273ab4ab98c7312cc506fbdf7ee1d4848ca4ee06cb831",
+    "src/libc/freestanding.c": "3487b563fdb1dc6928d8eaa1e2c797029080dfcc408b22d5c4948a61c3ceff59",
+    "src/libc/include/assert.h": "be57d9b3d7810cbb1470e8e7fdb1f47baedb0aeeacdcbd1b08da3285f00640ff",
+    "src/libc/include/ctype.h": "c61303c73e059aad88f140e0d93ace30de53d2b04cf37f618a8eef9243d985af",
+    "src/libc/include/errno.h": "095a6998b9d414d71131747a755a036d967f97191deab762c4fb78d72ded4986",
+    "src/libc/include/inttypes.h": "ce219b297a03bf38c89d64e29832a596d60f23491d26b5661a1030bcdfe328c7",
+    "src/libc/include/math.h": "fb6705cee5e24bbc48c99b6e8573f34cd346882c09483d2e3370bf2496c5e205",
+    "src/libc/include/stdio.h": "c8444ab9179b4ed7e57894a45e619e928b371feec5458bccc3dc7e66a4fa69db",
+    "src/libc/include/stdlib.h": "ec67ddc33fd3a38947d01beb219e296cff17109a0f459d735b600ea9800126b2",
+    "src/libc/include/string.h": "281f5bd5f1a57039dadadd5c78198e92cc8083f727a2b3c5d93af695cf88426e",
+    "src/libc/include/time.h": "d86b73e9e4d57ae6a3ae2586e1476d8c7311b2a640c04b009cf66936eb60869f",
+    "src/libc/include/unistd.h": "a304e6a07f32ddaae1208a6f5069f5dce121112fc994978ab5e9a8a4328e4921",
+    "src/libc/include/sys/types.h": "31891706b354c7f08e83f1df7cd2e0ae74c94085e35607d22b9971e337a9def9",
+    "src/platform/audio.c": "d1bb6ec75fa74d25437cacca32925f9aeba963bfba712eaf8f126ece459817cc",
+    "src/platform/audio.h": "81aab333b557a00251f74ae24b74730dbb94fb340a9cb439865b11ebd523bf07",
+    "src/platform/clock_h1.c": "487d004bb5ea644d5d7d37012d7de8e0866138225f9f93f6fd70a2fc4f3aa7ed",
+    "src/platform/clock_h1.h": "afe687f8ec53d348e3207e1fc36b11080940f020ce56bb405514d19620267cdb",
+    "src/platform/controller_h1.inc": "1c124a8d2a067d333219be44cf62014bebc04f202a022ff10161f72ee66b1e16",
+    "src/platform/diagnostics.c": "6879b0e1e51eab330b0de4a3330df9a4a22b189ca7762c7f5a269bd59aeb9b35",
+    "src/platform/diagnostics.h": "c5419bd42e9b85bf75f408f085e0bab43c68ccaca43ddace00615555c63ded1a",
+    "src/platform/game_input.h": "e891996e8d148fd5a4d3cf0d60da14b48a63bc28d2c54b31bcb67d06b4fbaf98",
+    "src/platform/menu_font.h": "9b918a0c8209dbdb727ef1538645958c8330d11e5a25b23e87f858da5f445e5a",
+    "src/platform/movement_h1.c": "11a2bfa13fc33c170c35cac8ca1a8f4a1fd03483a8e0b03c830492916757317f",
+    "src/platform/movement_h1.h": "5ef3ee2640faccf0a7c9a5c3da0306a1630f29fc04af6e64d5443619ae035f2e",
+    "src/platform/preferences.h": "41d7bc7a6312d7a282a4bb596db8b1caabc84dd159c914d1166a6c7c104811bd",
+    "src/platform/profile.h": "b1d121b101e3de9d838a8af497c975064a7c63ec9ba55cdb1e8940502ea89371",
+    "src/platform/SDL.h": "e601fe3b9492beef22525915162e42656f56276c0b5fd672404330e57d95afe5",
+    "src/platform/sdl_h1.c": "3079d1724803e87ce3a6fff2e89c3e5b1c3d14273e3187948d50f9c03340336c",
+    "src/platform/settings_h1.inc": "0cbb6f1825015865d890bd2b7ac3263fdca65243a7ba140d94c334bc9708ca05",
+    "src/platform/settings_panel_h1.inc": "e082097e848e8e21fe757bb84c79ce07ad2e307f48cee5231c7bc12bbe0806cd",
+    "src/platform/settings_ui_h1.inc": "115c961b40733abd720bd44b6cfefd38c85d130a079821b85bb067777696e110",
+    "src/platform/touch.h": "9fa78921b18514d97c2827e095b52f17a3b13fc2d0a3cc7f233b7e64e38ad64e",
+    "src/platform/touch_keys.c": "7f9758b133ffe7296071548cd6337d63ee581d22fae6632e4e5df492a6c462ed",
+    "src/platform/touch_keys.h": "a0aa1ea4e3446a893e9c44735c7b8e2a611371bae90ef22ea4fd90d5434a29f4",
+    "src/runtime/entry.S": "9a107a1fe8b14b0fe08c9892f21788772f95e64ff91eb21f967beb666900636b",
+    "src/runtime/h1.ld": "b5d3e5e1de8929a9412a09422184f8e99194244074de7b99d21ec313ad3f62d4",
+    "src/runtime/startup.c": "922cdd40e915c8dbcb2edd7ba2aeba78fe67dde94765181805c22e25add2d68d",
+    "tests/ci_smoke.py": "483a553a4cd6e98854c83d8adac37e8a13dab2ee8a1ef8bb4fe4860d3dc716ff",
+    "tests/clock_regression.py": "d075c477bb4e845515666996f5313425cefdca45cc8563a88b33abf81a5030b9",
+    "tests/error_paths.py": "d299881a30979cc087f8c3ee2f821995b31384975a5a083dd5b914ccc45764cf",
+    "tests/h1_machine.py": "3e1dcef08b30d326633f80b7385f8c310163912e8c95a1a3c04d79ae12ebc125",
+    "tests/input_regression.py": "bea848c65943c4e6e9b928f2b2b3a23b2abd27f21ee83ff865ad04ef77e69be5",
+    "tests/mips_smoke.py": "6a23e969b8da62a4f6c2d899951424899482ca19d13758ba769f0fe5729d030c",
+    "tests/opening_regression.py": "16ce22bdf14edd6f915040f734864edcfc389da939340597a0a0df5ada8bb583",
+    "tests/preferences_regression.py": "43d30dcd835742de36537d46eccce1c6d7900a36f17d7fd31de0e332e2e048f3",
+    "tests/render_regression.py": "c095dd453c77f690a15427270797ede1ed19bdedad6b8a6befa42ac69abc789e",
+    "tests/step_walk_regression.py": "b531715ca0aee5bd9d51052cca86cfb51108f0bad5dac48d5aaf76e2ccd446cc",
+    "tests/storage_probe.c": "cf645296913b6f89ad318888b990ab28b1e152631f465de6e6c2aa1c8091663b",
+    "tests/volume_regression.py": "50867b6598ec85f3068750aab6342ac5f5ea50f54fb8b02543e247e20f80cfee",
+    "tests/walk_timing_regression.py": "d6f7e4a2295ea2e8defcade0a2678c64356c42ec31b57fd321a8c618b703a089",
+    "tools/build.py": "00fc8d3661119a1463766b8bc2d07a91d22b7ec3e3569ee1343fb9e12b3a619a"
+  },
+  "foreground_left_running": true,
+  "debugger_left_running": true,
+  "usb_fault": 0,
+  "last_error": 0
+}

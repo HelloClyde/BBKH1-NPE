@@ -30,14 +30,17 @@ def main():
             assert hashlib.sha256((ROOT/name).read_bytes()).hexdigest() == digest, name
         for name, digest in record.get('evidence_sha256', {}).items():
             assert hashlib.sha256((ROOT/name).read_bytes()).hexdigest() == digest, name
-        assert not record['hardware_tested']
-        for key in ('preferences_evidence','walk_timing_evidence','firmware_evidence'):
+        if record['hardware_tested']:
+            hardware=json.loads((ROOT/record['hardware_evidence']).read_text(encoding='utf-8'))
+            assert hardware['hardware_tested'] and hardware['ok']
+            assert hardware['bda_sha256']==metadata['sha256']
+        for key in ('preferences_evidence','walk_timing_evidence','firmware_evidence','opening_evidence','clock_evidence'):
             if key in record:
                 evidence=json.loads((ROOT/record[key]).read_text(encoding='utf-8'))
                 assert evidence['ok'] and evidence['bda_sha256']==metadata['sha256']
                 assert not evidence['hardware_tested']
                 print('PASS exact '+key+' identity')
-        if record.get('menu_language') == 'zh-CN':
+        if record.get('menu_language') == 'zh-CN' and ('menu_evidence' in record or not record['hardware_tested']):
             from verify_chinese_menu_evidence import verify
             verify(ROOT/record['menu_evidence'] if 'menu_evidence' in record else None)
         if 'render_evidence' in record:

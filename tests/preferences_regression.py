@@ -25,7 +25,7 @@ class PreferencesMachine(InputMachine):
     def prefs(self):
         address = struct.unpack('<I', self.read(self.symbols['h1_npe_preferences'], 4))[0]
         assert address
-        return self.read(address, 84)
+        return self.read(address, 96)
 
     def begin(self, path):
         self.profile(path)
@@ -33,7 +33,7 @@ class PreferencesMachine(InputMachine):
 
     def commit(self, **changes):
         data = bytearray(self.prefs())
-        offsets = dict(rows=64, cols=68, muted=72, volume=76, speed=80)
+        offsets = dict(rows=64, cols=68, muted=72, volume=76, speed=80, mode=84, delay=88, interval=92)
         for key, value in changes.items():
             struct.pack_into('<I', data, offsets[key], value)
         self.write(VALUE, bytes(data))
@@ -53,10 +53,11 @@ def settings_roundtrip(m):
     m.begin(game)
     original = m.prefs()
     assert struct.unpack_from('<5I', original, 64) == (0, 0, 0, 100, 100)
+    assert struct.unpack_from('<3I', original, 84) == (0,100,50)
     assert m.commit(rows=14, cols=25, speed=150, volume=70) == 0
     first = m.prefs()
     bank0 = m.files[game+'.h1cfg0']
-    assert len(bank0) == 100 and bank0[:4] == b'HFC1'
+    assert len(bank0) == 112 and bank0[:8] == b'HFC1\x02\0\0\0'
     m.begin(game)
     assert m.prefs() == first
     assert m.commit(rows=9, cols=22, speed=200) == 0
@@ -65,7 +66,8 @@ def settings_roundtrip(m):
     m.begin(game)
     assert m.prefs() == second
     # Newer corrupt bank falls back to the older verified bank.
-    m.files[game+'.h1cfg1'] = m.files[game+'.h1cfg1'][:-1]+b'\xff'
+    bad=m.files[game+'.h1cfg1']
+    m.files[game+'.h1cfg1'] = bad[:-1]+bytes([bad[-1]^128])
     m.begin(game)
     assert m.prefs() == first
     m.reject_write = True
@@ -78,7 +80,8 @@ def settings_roundtrip(m):
     m.short_write = False
     m.begin(game)
     assert m.prefs() == first
-    for changes in [dict(rows=6, cols=25), dict(rows=14, cols=61), dict(speed=175), dict(volume=101)]:
+    for changes in [dict(rows=6, cols=25), dict(rows=14, cols=61), dict(speed=175), dict(volume=101),
+                    dict(mode=2),dict(delay=401),dict(interval=19),dict(interval=201)]:
         assert m.commit(**changes) == 0xffffffff
         assert m.prefs() == first
     m.begin(other)
@@ -96,6 +99,17 @@ def settings_roundtrip(m):
     assert m.host(13, mode=8, logical=True) == (1, 13), 'Quiz confirmation lost Enter'
     m.begin(game)
     assert struct.unpack_from('<i', m.prefs(), 16)[0] == ord('a')
+    # An actual v0.2.0 record keeps its first 84 bytes and gains defaults.
+    legacy=struct.pack('<3I',0x31434648,1,10)+first[:84]
+    checksum=2166136261
+    for byte in legacy:checksum=((checksum^byte)*16777619)&0xffffffff
+    m.files[other+'.h1cfg0']=legacy+struct.pack('<I',checksum)
+    m.begin(other)
+    assert m.prefs()[:84]==first[:84]
+    assert struct.unpack_from('<3I',m.prefs(),84)==(0,100,50)
+    assert m.commit(mode=1,delay=0,interval=20,speed=400)==0
+    m.begin(other)
+    assert struct.unpack_from('<4I',m.prefs(),80)==(400,1,0,20)
 
 
 def input_fence(m):
@@ -170,7 +184,7 @@ def variable_textures(m):
     m.tap(100,77);m.tap(400,256)  # Select rows, +1.
     m.tap(100,127)  # Save.
     assert struct.unpack_from('<2I',m.prefs(),64) == (15,25)
-    m.tap(100,77);m.tap(100,102);m.tap(100,127)  # Speed -> 200 -> Save.
+    m.tap(100,77);m.tap(100,102);m.tap(100,152)  # Speed -> 200 -> Save.
     assert struct.unpack_from('<I',m.prefs(),80)[0] == 200
     before = m.prefs()
     m.tap(100,52);m.tap(100,52);m.send((9,41),(10,41)) # Map draft -> Cancel.
@@ -178,6 +192,12 @@ def variable_textures(m):
     m.tap(100,102);m.tap(100,52);m.send((9,2),(10,2))  # Bind Up -> W.
     m.tap(100,202)  # Save.
     assert struct.unpack_from('<i',m.prefs(),0)[0] == ord('w')
+    m.tap(100,127)  # More -> Operation/animation.
+    m.tap(100,52)   # One frame per step.
+    m.tap(100,77);m.tap(60,256)  # Initial repeat: 100 -> 80 ms.
+    m.tap(100,102);m.tap(60,256) # Interval: 50 -> 40 ms.
+    m.tap(100,127)  # Save and return.
+    assert struct.unpack_from('<3I',m.prefs(),84)==(1,80,40)
     m.send((9,41),(10,41));m.send((9,41),(10,41))
     assert m.send((9,2))[0][1] == ord('w')
     m.now += 32
@@ -212,6 +232,7 @@ def main():
             'independent H1 fit/nearest-pixel oracle', 'identical redraw has no LCD writes',
             'touch viewport adjustment/save/cancel', '200% speed UI', 'physical key capture and save',
             'rebound direction hold/repeat', 'duplicate separators and GBK 0x5c paths',
+            'v0.2.0 bank migration', '400% and per-step/repeat UI save/reload',
             'window/texture/file cleanup'])
     out=ROOT/'build/verification/preferences-regression.json'
     out.parent.mkdir(exist_ok=True,parents=True)

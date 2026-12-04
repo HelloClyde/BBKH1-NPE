@@ -99,7 +99,10 @@ def main():
     source = 0x81100000
     toolbar = image_bytes(ROOT/'assets/screenshots/gameplay-v0.1.3.png')[WIDTH*240*4:]
     version = (ROOT/'VERSION').read_text().strip()
-    pause = image_bytes(ROOT/f'assets/screenshots/pause-v{version}.png')
+    fixtures=ROOT/f'tests/fixtures/v{version}'
+    def menu_image(role):
+        return image_bytes(fixtures/(role+'.png') if fixtures.is_dir() else ROOT/f'assets/screenshots/{role}-v{version}.png')
+    pause = menu_image('pause')
     machine.call('SDL_RenderCopy', renderer, texture, 0, 0)
     stores = {}
     for name, color in [('first_frame', BLUE), ('changed_frame', GREEN)]:
@@ -127,7 +130,7 @@ def main():
                 i = y*WIDTH+x
                 if last[i] == before: last[i] = after
     machine.key(37, expected=struct.pack('<130560I', *last))
-    about = image_bytes(ROOT/f'assets/screenshots/about-v{version}.png')
+    about = menu_image('about')
     machine.key(39, expected=about)
     frozen, _ = machine.call('SDL_GetTicks')
     _, stores['identical_about'] = machine.call('SDL_RenderPresent', renderer, expected=about)
@@ -155,7 +158,7 @@ def main():
     machine.key(31, expected=pause)
     machine.key(27);machine.key(27);machine.key(39)
     for _ in range(4): machine.key(26)
-    volume = image_bytes(ROOT/f'assets/screenshots/volume-50-v{version}.png')
+    volume = menu_image('volume-50')
     machine.key(26, expected=volume)
     _, stores['identical_volume'] = machine.call('SDL_RenderPresent', renderer, expected=volume)
     assert stores['identical_volume'] == 0

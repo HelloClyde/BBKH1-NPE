@@ -1,0 +1,105 @@
+{
+  "ok": true,
+  "formal_bda_sha256": "443959f46f207ff08d6a419da328f1ff64070e3d3250cf225253b7942e9afd17",
+  "hardware_tested": false,
+  "step_walk": {
+    "ok": true,
+    "kind": "Actual MIPS per-step game path with private Tianjiang resource",
+    "test_bda_sha256": "1e356c1253dcee18cb39ed13284f05281bda89252d8fabc614d8d6090874534c",
+    "hardware_tested": false,
+    "cases": [
+      {
+        "direction": 1,
+        "result": 1,
+        "before": [
+          1,
+          43,
+          2
+        ],
+        "after": [
+          1,
+          44,
+          2
+        ],
+        "pose": 0
+      },
+      {
+        "direction": 1,
+        "result": 1,
+        "before": [
+          1,
+          44,
+          2
+        ],
+        "after": [
+          1,
+          45,
+          2
+        ],
+        "pose": 2
+      },
+      {
+        "direction": 1,
+        "result": 3,
+        "before": [
+          1,
+          45,
+          2
+        ],
+        "after": [
+          1,
+          45,
+          2
+        ],
+        "pose": 2
+      }
+    ],
+    "world_bytes_compared": 72784,
+    "cleanup_seconds": 1.97,
+    "assertions": [
+      "full world equals upstream service for each step",
+      "poses 0/2 alternate after actual tile movement",
+      "non-moving trigger and wall do not advance feet",
+      "copied states retain pose",
+      "indexed pixels match original actor frames",
+      "fresh native shutdown frees all files/heap/PCM"
+    ]
+  },
+  "gameplay": {
+    "ok": true,
+    "kind": "Actual MIPS BDA with mock firmware services",
+    "seconds": 6.38,
+    "game_bytes": 3751913,
+    "frames": 24,
+    "pcm_submissions": 2,
+    "pcm_nonzero": true,
+    "assertions": [
+      "GBK file path",
+      "NPE parse",
+      "native fonts",
+      "game picture",
+      "input quit",
+      "stack/register preservation",
+      "no leaked allocations/files",
+      "PCM teardown",
+      "physical Back does not quit",
+      "slot 2 saved in GBK directory",
+      "touch display toggle",
+      "pause/resume",
+      "sound OFF emits silence"
+    ],
+    "hardware_tested": false,
+    "gameplay": true
+  },
+  "errors": {
+    "ok": true,
+    "kind": "MIPS BDA with mock H1 services",
+    "cases": [
+      "cancel restores firmware native window",
+      "malformed NPE releases resources and restores window",
+      "missing font tears down PCM and game window",
+      "unsupported PCM stays silent and permits exit",
+      "touch choose another game cleans up then cancellation restores desktop"
+    ]
+  }
+}

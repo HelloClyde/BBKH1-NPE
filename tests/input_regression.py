@@ -136,9 +136,15 @@ def check_directions(machine):
         machine.now += 80
         events = machine.send((9, physical))
         assert events == [(0x300, sym, 1, 0, 0)], (physical, events)
-        machine.now += 32  # 400 ms: one repeat after the 350 ms delay.
+        machine.now += 3  # 75 ms at the physical H1's 40-Hz counter.
+        assert machine.drain() == [], (physical,'early repeat')
+        machine.now += 2  # 125 ms: the new default delay is only 100 ms.
         events = machine.drain()
         assert events == [(0x300, sym, 1, 1, 0)], (physical, 'hold', events)
+        machine.now += 1  # 25 ms: shorter than the 50 ms repeat interval.
+        assert machine.drain() == [], (physical,'early interval')
+        machine.now += 1
+        assert machine.drain() == [(0x300,sym,1,1,0)], (physical,'repeat interval')
         events = machine.send((10, physical))
         assert events == [(0x301, sym, 0, 0, 0)], (physical, 'release', events)
         machine.now += 80

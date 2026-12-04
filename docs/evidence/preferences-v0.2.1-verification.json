@@ -1,0 +1,27 @@
+{
+  "ok": true,
+  "bda_sha256": "443959f46f207ff08d6a419da328f1ff64070e3d3250cf225253b7942e9afd17",
+  "kind": "Actual MIPS H1 preferences, renderer, menus and upstream input gate",
+  "hardware_tested": false,
+  "assertions": [
+    "per-game dual-bank save/reload",
+    "corrupt newest bank falls back",
+    "rejected and short writes retain active and prior settings",
+    "bounds validation",
+    "physical remap and logical touch isolation",
+    "quiz literal input and Enter",
+    "animation fence requires release; quit retained",
+    "240x120 to 960x648 textures",
+    "release during native pause clears upstream held state",
+    "independent H1 fit/nearest-pixel oracle",
+    "identical redraw has no LCD writes",
+    "touch viewport adjustment/save/cancel",
+    "200% speed UI",
+    "physical key capture and save",
+    "rebound direction hold/repeat",
+    "duplicate separators and GBK 0x5c paths",
+    "v0.2.0 bank migration",
+    "400% and per-step/repeat UI save/reload",
+    "window/texture/file cleanup"
+  ]
+}

@@ -7,6 +7,8 @@
 #include "menu_font.h"
 #include "touch_keys.h"
 #include "preferences.h"
+#include "movement_h1.h"
+#include "clock_h1.h"
 
 char h1_npe_game_path[264];
 uint16_t *h1_npe_mode;
@@ -38,7 +40,7 @@ enum { MENU_SOUND=1,MENU_VOLUME=2,MENU_DISPLAY=3,MENU_CHOOSE=4,MENU_EXIT=5,
 static uint32_t composed[480*272],published[480*272];
 static volatile uint32_t *published_buffer;
 static int published_valid;
-static Uint32 raw_ms(void) { return (Uint32)(((uint64_t)h1_raw_tick_80hz()*1000u)/80u); }
+static Uint32 raw_ms(void) { return h1_npe_raw_ms(); }
 static void audio_pump(void) {
     if(!audio_open || audio_paused || audio_lock || audio_busy || menu_active) return;
     audio_busy=1;
@@ -225,9 +227,18 @@ static void modified_key_event(SDL_Keycode k,int down,int repeat,Uint16 mod) {
 static void key_event(SDL_Keycode k,int down,int repeat) {
     modified_key_event(k,down,repeat,held[H1_KEY_SHIFT]?KMOD_SHIFT:0);
 }
+static void discard_key_repeats(SDL_Keycode key){
+    unsigned read=head,write=head;
+    while(read!=tail){
+        SDL_Event event=queue[read];read=(read+1)%64;
+        if(event.type==SDL_KEYDOWN&&event.key.repeat&&(!key||event.key.keysym.sym==key))continue;
+        queue[write]=event;write=(write+1)%64;
+    }
+    tail=write;
+}
 static void menu_begin(void) {
     if(menu_active) return;
-    menu_active=1;menu_cursor=0;menu_started=raw_ms();gba_audio_pause();show();
+    discard_key_repeats(0);menu_active=1;menu_cursor=0;menu_started=raw_ms();gba_audio_pause();show();
     h1_diag("PAUSE_BEGIN");
 }
 static void menu_end(void) {
@@ -316,11 +327,12 @@ static void transition(unsigned k,int down,Uint32 now) {
     held[k]=(Uint8)down;
     if(!down) {
         SDL_Keycode sym=map_key(k);keyboard_state[SDL_GetScancodeFromKey(sym)]=0;
+        discard_key_repeats(sym);
         if(menu_active)h1_npe_paused_key_release(sym);
         else key_event(sym,0,0);
         return;
     }
-    repeat_at[k]=now+350;
+    repeat_at[k]=now+(h1_npe_preferences?h1_npe_preferences->repeat_delay:100);
     if(k==H1_KEY_ESCAPE) { SDL_Event e={0};e.type=SDL_QUIT;SDL_PushEvent(&e);return; }
     if(settings_capture){settings_panel_key(map_key(k));return;}
     if(k==H1_KEY_P && (!h1_npe_mode || *h1_npe_mode!=8)) {
@@ -458,7 +470,13 @@ void SDL_PumpEvents(void) {
             transition(k,value,now);
             SDL_Keycode sym=map_key(k);
             if(!menu_active && value && repeats_direction(sym) &&
-                SDL_TICKS_PASSED(now,repeat_at[k])) { repeat_at[k]=now+90;key_event(sym,1,1); }
+                SDL_TICKS_PASSED(now,repeat_at[k])) {
+                repeat_at[k]=now+(h1_npe_preferences?h1_npe_preferences->repeat_interval:50);
+                /* A slow redraw must not accumulate a long tail of movement. */
+                int pending=0;for(unsigned i=head;i!=tail;i=(i+1)%64)
+                    if(queue[i].type==SDL_KEYDOWN&&queue[i].key.keysym.sym==sym)pending=1;
+                if(!pending)key_event(sym,1,1);
+            }
         }
     }
 }
@@ -562,6 +580,8 @@ void h1_npe_reset(void) {
     editor=0;about_active=0;volume_active=0;editor_status=0;h1_touch_defaults(touch_keys);
     h1_npe_preferences=0;memset(keyboard_state,0,sizeof keyboard_state);
     settings_panel_active=settings_capture=0;
+    h1_npe_movement_reset();
+    h1_npe_clock_reset();
 }
 void h1_npe_load_keys(void) { h1_touch_load(touch_keys); }
 

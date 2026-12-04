@@ -1,0 +1,43 @@
+{
+  "version": "0.2.1",
+  "bda_sha256": "443959f46f207ff08d6a419da328f1ff64070e3d3250cf225253b7942e9afd17",
+  "payload_sha256": "d057e015787e0a7c48e293e979e07e3f33c137c5ebdaee723fee3533314adc5d",
+  "sdk_commit": "067fe072477861dfc8949d7b1a55279fb92d2548",
+  "npe_commit": "9eaf00e2b4d895e45a254ef8aefbcf9e837e1cd4",
+  "menu_language": "zh-CN",
+  "hardware_tested": true,
+  "remote_ci_run": false,
+  "published": false,
+  "working_tree_uncommitted": true,
+  "screenshots": {
+    "assets/screenshots/pause-v0.2.1.png": "49006c36b8704cf69b6ea209d0ed7b92b1917a25c481e2ca59e8b10ff6c37942",
+    "assets/screenshots/about-v0.2.1.png": "4893c5aa45a9cbea0e9382a108fdef3bb6a3347e40282cda37789fa45c9d107d",
+    "assets/screenshots/volume-50-v0.2.1.png": "29f06b10f924184f32317efed334a9aaa4d7976c8fb9688f267f3178ddff3511",
+    "assets/screenshots/step-options-v0.2.1.png": "5b79f2201b4d4c3159ff75611d52477755cb3f010bb3d67e8eac669d6c5ed85d",
+    "assets/screenshots/skip-to-title-v0.2.1.png": "771dc492d943e3607a467ee97d7610d89ab03a510d3d417a0c7ca4ff925943f6",
+    "assets/screenshots/gameplay-v0.2.1.png": "771dc492d943e3607a467ee97d7610d89ab03a510d3d417a0c7ca4ff925943f6",
+    "assets/screenshots/step-1-v0.2.1.png": "694155c5cace28cf58a355fb8a8491928e02e6084b922ee11eaedde9791288d0",
+    "assets/screenshots/step-2-v0.2.1.png": "3d9dab799d0379d4fd1b02ed444d21aa7c867abe59a3730fdba65a9d19ecda56",
+    "assets/screenshots/after-short-hold-v0.2.1.png": "2f4301b00a7f255627cd740301b8fad20094fa7c3d2519b51078743cdeb95bbf"
+  },
+  "render_evidence": "docs/evidence/render-v0.2.1-verification.json",
+  "input_evidence": "docs/evidence/input-v0.2.1-verification.json",
+  "volume_evidence": "docs/evidence/volume-v0.2.1-verification.json",
+  "preferences_evidence": "docs/evidence/preferences-v0.2.1-verification.json",
+  "walk_timing_evidence": "docs/evidence/walk-timing-v0.2.1-verification.json",
+  "opening_evidence": "docs/evidence/opening-v0.2.1-verification.json",
+  "clock_evidence": "docs/evidence/clock-v0.2.1-verification.json",
+  "runtime_evidence": "docs/evidence/runtime-v0.2.1-verification.json",
+  "hardware_evidence": "docs/evidence/hardware-v0.2.1-verification.json",
+  "evidence_sha256": {
+    "docs/evidence/render-v0.2.1-verification.json": "7c307c266ecb6e58a9b13f74ee297afeba0531a4bb585af48a5ce9b2f32c4e4a",
+    "docs/evidence/input-v0.2.1-verification.json": "1e63c5c0b7ccdb573769328177e40350a31d7c0bcff7017d9a6d6eeb1ae4dea0",
+    "docs/evidence/volume-v0.2.1-verification.json": "a66a7225c03d0ebcf1ed996e89a855f54b3b594c90a25e5d3855e8f2f321fd61",
+    "docs/evidence/preferences-v0.2.1-verification.json": "98c1ad9cf9ad526ae8370206cf2a78c32737ce076d080906a29ee742d11ceb3a",
+    "docs/evidence/walk-timing-v0.2.1-verification.json": "d08d7c17823c0cb9f19baea3670f00005eb50fcdff9b6b52f27458b7a6100f73",
+    "docs/evidence/opening-v0.2.1-verification.json": "934098fd4081e7615452b4e8c677e63eb07ffd587367f05614b2b575be15a49d",
+    "docs/evidence/clock-v0.2.1-verification.json": "fed1cebac97dee81513c916d1fef73455fb39a509382d0727679ec6511e8bfd1",
+    "docs/evidence/runtime-v0.2.1-verification.json": "f023729cd5390611f6431d14798680f3dbb9e1cc2eeeb8f792e45837548c6331",
+    "docs/evidence/hardware-v0.2.1-verification.json": "316c231114d5f664f6996c828ff1ecb74745c3f773884e5881b59feac346433e"
+  }
+}

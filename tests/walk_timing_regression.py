@@ -1,6 +1,6 @@
 """Run the upstream walk display callback in the release MIPS BDA.
 
-No game/firmware is needed. H1's 80-Hz clock and ABI are mocked; the
+No game/firmware is needed. H1's 40-Hz clock and ABI are mocked; the
 compiled upstream wait, SDL adapter and LCD publisher execute unchanged.
 """
 import argparse, hashlib, json, struct
@@ -63,10 +63,11 @@ class WalkTimingMachine(RenderMachine):
     def present(self, *args):
         if self.testing:
             assert not self.quit_wait, 'Quit committed an unfinished pose'
-            self.presented.append(self.last_tick*1000//80)
+            self.presented.append(self.last_tick*1000//40)
 
     def walk(self, start_tick, parameter=10, quit_wait=False, speed=100):
         self.now = start_tick
+        self.call('h1_npe_clock_reset')
         self.last_tick = start_tick
         self.before = self.read(self.video_address, BYTES)
         self.presented = []
@@ -76,7 +77,7 @@ class WalkTimingMachine(RenderMachine):
         self.word(self.symbols['settings']+80,speed)
         result, _ = self.call('commit_player_walk', 0x81120000, 0x81121000, parameter)
         self.testing = self.advance = False
-        start_ms = start_tick*1000//80
+        start_ms = start_tick*1000//40
         hz=64*speed//100
         deadline = (((start_ms*hz//1000)+max(1, parameter*64//1000))*1000+hz-1)//hz
         if quit_wait:
@@ -85,7 +86,7 @@ class WalkTimingMachine(RenderMachine):
         else:
             assert result == 0 and len(self.presented) == 1
             if parameter:
-                assert deadline <= self.presented[0] < deadline+50, (start_ms, deadline, self.presented)
+                assert deadline <= self.presented[0] < deadline+100, (start_ms, deadline, self.presented)
         return dict(start_tick=start_tick, parameter_ms=parameter,
                     speed_percent=speed,
                     native_deadline_ms=deadline if parameter else start_ms,
@@ -108,17 +109,17 @@ def main():
     m.write(0x81121000, bytes([3])*28800)
     rows = [m.walk(start) for start in [0, 1, 2, 5, 6, 79, 80]]
     rows.append(m.walk(5, 0))
-    rows.extend(m.walk(start,speed=speed) for speed in (150,200) for start in (0,1,5,79))
+    rows.extend(m.walk(start,speed=speed) for speed in (150,200,400) for start in (0,1,5,79))
     m.write(0x81121000, bytes([7])*28800)
-    rows.append(m.walk(0, quit_wait=True))
+    rows.append(m.walk(0, parameter=100, quit_wait=True))
     pointer = 0x81130000
     m.call('SDL_PollEvent', pointer)
     assert struct.unpack('<I', m.read(pointer, 4))[0] == 0x100, 'Quit was not requeued'
     m.call('SDL_DestroyTexture', texture);m.call('SDL_DestroyWindow', window)
     assert not m.allocations and not m.handles
-    report = dict(ok=True, kind='Actual release MIPS upstream walk callback with mock 80-Hz H1 ABI',
+    report = dict(ok=True, kind='Actual release MIPS upstream walk callback with mock 40-Hz H1 ABI',
         bda_sha256=hashlib.sha256(args.bda.read_bytes()).hexdigest(), cases=rows,
-        assertions=['64-Hz phase converted on an 80-Hz host clock', 'LCD unchanged during wait',
+        assertions=['64-Hz phase converted on a 40-Hz host clock', 'LCD unchanged during wait',
                     'wait before actual LCD present', 'no fixed 67 ms hold',
                     'quit aborts unfinished pose and is requeued', 'zero wait commits', 'no leaked allocations/files'],
         hardware_tested=False)

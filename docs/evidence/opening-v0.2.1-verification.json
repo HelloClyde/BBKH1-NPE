@@ -1,0 +1,12 @@
+{
+  "ok": true,
+  "bda_sha256": "443959f46f207ff08d6a419da328f1ff64070e3d3250cf225253b7942e9afd17",
+  "hardware_tested": false,
+  "assertions": [
+    "Enter/Space/direction/letter skip entire opening",
+    "scripted scene keys only dismiss current frame",
+    "scripted letter still waits",
+    "Escape stays queued for application exit",
+    "no key preserves original timing"
+  ]
+}

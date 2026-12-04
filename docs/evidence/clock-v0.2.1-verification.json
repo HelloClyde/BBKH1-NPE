@@ -1,0 +1,11 @@
+{
+  "ok": true,
+  "bda_sha256": "443959f46f207ff08d6a419da328f1ff64070e3d3250cf225253b7942e9afd17",
+  "hardware_tested": false,
+  "assertions": [
+    "physical 40-Hz default is 100ms per four ticks",
+    "80-Hz RTC calibration keeps time monotonic",
+    "wall-clock edits do not jump game time",
+    "32-bit raw counter wrap preserves elapsed milliseconds"
+  ]
+}

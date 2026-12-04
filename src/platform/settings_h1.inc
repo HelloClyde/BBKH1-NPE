@@ -8,18 +8,21 @@ static NpeSettings settings;
 static int settings_loaded,settings_last_saved,settings_bank=-1;
 static uint32_t settings_generation;
 typedef struct { uint32_t magic,version,generation;NpeSettings value;uint32_t checksum; } H1SettingsRecord;
+_Static_assert(offsetof(NpeSettings,walk_mode)==84,"Legacy settings prefix changed");
 static void settings_defaults(NpeSettings *value){
     memset(value,0,sizeof(*value));value->volume=100;value->walk_speed=NPE_WALK_SPEED_NORMAL;
+    value->repeat_delay=100;value->repeat_interval=50;
     memcpy(value->keys,settings_default_keys,sizeof(value->keys));
     for(unsigned i=0;i<SETTINGS_BUTTONS;++i)value->buttons[i]=(Uint8)i;
 }
 static int settings_view_valid(unsigned rows,unsigned cols){
     return (!rows&&!cols)||(rows>=7&&rows<=40&&cols>=15&&cols<=60);
 }
-static int settings_walk_speed_valid(unsigned speed){return speed==100||speed==150||speed==200;}
+static int settings_walk_speed_valid(unsigned speed){return speed==100||speed==150||speed==200||speed==400;}
 static int settings_valid(const NpeSettings *value){
     if(value->volume>100||value->sound_muted>1||!settings_view_valid(value->rows,value->cols)||
        !settings_walk_speed_valid(value->walk_speed))return 0;
+    if(value->walk_mode>1||value->repeat_delay>400||value->repeat_interval<20||value->repeat_interval>200)return 0;
     for(unsigned i=0;i<SETTINGS_KEYS;++i){
         SDL_Keycode key=value->keys[i];
         if(!*SDL_GetKeyName(key)||key==SDLK_ESCAPE||key==SDLK_F10)return 0;
@@ -27,21 +30,36 @@ static int settings_valid(const NpeSettings *value){
     }
     return 1;
 }
-static uint32_t settings_checksum(const H1SettingsRecord *record){
-    const uint8_t *p=(const uint8_t *)record;uint32_t hash=2166136261u;
-    for(size_t i=0;i<offsetof(H1SettingsRecord,checksum);++i)hash=(hash^p[i])*16777619u;
+static uint32_t settings_bytes_checksum(const void *data,size_t count){
+    const uint8_t *p=data;uint32_t hash=2166136261u;
+    for(size_t i=0;i<count;++i)hash=(hash^p[i])*16777619u;
     return hash;
 }
+static uint32_t settings_checksum(const H1SettingsRecord *record){
+    return settings_bytes_checksum(record,offsetof(H1SettingsRecord,checksum));
+}
 static int settings_record_valid(const H1SettingsRecord *record){
-    return record->magic==0x31434648u&&record->version==1&&
+    return record->magic==0x31434648u&&record->version==2&&
         record->checksum==settings_checksum(record)&&settings_valid(&record->value);
 }
 static int settings_record_read(unsigned bank,H1SettingsRecord *record){
     char path[288];snprintf(path,sizeof path,"%s.h1cfg%u",h1_npe_game_path,bank);
     FILE *f=fopen(path,"rb");if(!f)return 0;
-    int ok=fread(record,1,sizeof(*record),f)==sizeof(*record)&&fgetc(f)==EOF;
+    uint8_t data[sizeof(*record)];size_t size=fread(data,1,sizeof data,f);
+    int ok=fgetc(f)==EOF;
     if(fclose(f))ok=0;
-    return ok&&settings_record_valid(record);
+    if(!ok)return 0;
+    if(size==sizeof(*record)){memcpy(record,data,sizeof(*record));return settings_record_valid(record);}
+    if(size==100){
+        /* v0.2.0 banks remain readable. New fields start with responsive
+           defaults, while the user's original mode/keys/view/audio survive. */
+        uint32_t header[3],checksum;memcpy(header,data,12);memcpy(&checksum,data+96,4);
+        if(header[0]!=0x31434648u||header[1]!=1||checksum!=settings_bytes_checksum(data,96))return 0;
+        memset(record,0,sizeof(*record));record->magic=header[0];record->version=2;record->generation=header[2];
+        settings_defaults(&record->value);memcpy(&record->value,data+12,84);
+        record->checksum=settings_checksum(record);return settings_record_valid(record);
+    }
+    return 0;
 }
 static void settings_load(void){
     if(settings_loaded&&h1_npe_preferences==&settings)return;
@@ -56,7 +74,7 @@ static void settings_load(void){
 static int settings_save(const NpeSettings *value){
     if(!settings_valid(value)||!h1_npe_game_path[0])return -1;
     H1SettingsRecord record;memset(&record,0,sizeof record);
-    record.magic=0x31434648u;record.version=1;record.generation=settings_generation+1;
+    record.magic=0x31434648u;record.version=2;record.generation=settings_generation+1;
     record.value=*value;record.checksum=settings_checksum(&record);
     unsigned bank=settings_bank==0?1:0;char path[288];
     snprintf(path,sizeof path,"%s.h1cfg%u",h1_npe_game_path,bank);

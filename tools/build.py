@@ -18,7 +18,7 @@ CORE_SOURCES = ['main.c', 'sound_sdl.c', 'npe.c', 'audio.c', 'audio_decode.c',
                 'world.c', 'save.c', 'gbk.c', 'text.c']
 APP_SOURCES = ['src/runtime/entry.S', 'src/runtime/startup.c', 'src/libc/freestanding.c',
                'src/libc/files.c', 'src/platform/diagnostics.c', 'src/platform/audio.c',
-               'src/platform/touch_keys.c', 'src/platform/sdl_h1.c', 'src/app.c']
+               'src/platform/touch_keys.c', 'src/platform/clock_h1.c', 'src/platform/movement_h1.c', 'src/platform/sdl_h1.c', 'src/app.c']
 
 def run(command, **kwargs):
     return subprocess.run(list(map(str, command)), check=True, **kwargs)
@@ -82,11 +82,40 @@ def main():
     shutil.copyfile(ROOT / 'src/platform/controller_h1.inc', core / 'controller_input.inc')
     (core/'platform').mkdir(exist_ok=True)
     shutil.copyfile(UPSTREAM/'npe-sdl/platform/settings_types.h', core/'platform/settings_types.h')
+    settings_types=(core/'platform/settings_types.h').read_text(encoding='utf-8')
+    assert settings_types.count('    unsigned walk_speed;')==1
+    settings_types=settings_types.replace('    unsigned walk_speed;',
+        '    unsigned walk_speed;\n    unsigned walk_mode,repeat_delay,repeat_interval;')
+    (core/'platform/settings_types.h').write_bytes(settings_types.encode('utf-8'))
     for name in ['settings', 'settings_ui']:
         shutil.copyfile(ROOT/f'src/platform/{name}_h1.inc', core/f'{name}.inc')
     # H1 owns PCM attenuation and has a fixed screen. Touch bindings already
     # denote logical game keys, whereas physical keys pass through remapping.
     main_source = (core/'main.c').read_text(encoding='utf-8')
+    main_source='#include "movement_h1.h"\n'+main_source
+    old_step='int result=npe_world_step_with_display(file,world,direction,pixels,commit_player_walk,&display);'
+    assert main_source.count(old_step)==1
+    main_source=main_source.replace(old_step,
+        'int result=h1_npe_step_mode()?h1_npe_step_world(file,world,direction,pixels):\n'
+        '        npe_world_step_with_display(file,world,direction,pixels,commit_player_walk,&display);\n'
+        '    if(result>=0 && h1_npe_step_mode())draw_pixels(renderer,texture,pixels);')
+    opening='played = play_scene_group(renderer, texture, &file, &world, 1, 0, 0, 0, 0);'
+    assert main_source.count(opening)==1
+    main_source=main_source.replace(opening,
+        'h1_npe_opening_active=1;h1_npe_opening_skipped=0;\n        '+opening+
+        '\n        h1_npe_opening_active=0;\n        if(h1_npe_opening_skipped)game_input_fence();')
+    wait_key='''if (event.type == SDL_KEYDOWN) {
+                SDL_Keycode key = event.key.keysym.sym;'''
+    assert main_source.count(wait_key)==1
+    main_source=main_source.replace(wait_key,wait_key+'''
+                if(h1_npe_opening_active && !event.key.repeat){
+                    h1_npe_opening_skipped=1;return 2;
+                }''')
+    assert main_source.count('if (scene_frame_wait()) {')==1
+    main_source=main_source.replace('if (scene_frame_wait()) {',
+        'int wait_result=scene_frame_wait();\n        if (wait_result) {')
+    main_source=main_source.replace('return -2; /* Host close: do not dispatch the scene\'s followup. */',
+        'return wait_result==2?1:-2; /* Opening skip cleans up; host close still exits. */')
     mapping = 'event->key.keysym.sym=settings_keyboard(event->key.keysym.sym,game_pad_mode?*game_pad_mode:0);'
     assert main_source.count(mapping) == 1
     main_source = main_source.replace(mapping,
@@ -96,6 +125,24 @@ def main():
     assert main_source.count(volume) == 1
     main_source = main_source.replace(volume, 'npe_sound_set_volume(&sound,100);')
     (core/'main.c').write_bytes(main_source.encode('utf-8'))
+    world_source=(core/'world.c').read_text(encoding='utf-8')
+    world_source='#include "movement_h1.h"\n'+world_source
+    for owner in ['world','after']:
+        for spaced in [False,True]:
+            sep=', ' if spaced else ','
+            for variable in ['actor_frame','1']:
+                # Only player render call sites; native walking pose calls
+                # use step%3 and are deliberately preserved for Original.
+                prefix=sep.join(['file',owner+'->party_ids[0]-1',owner+'->direction',variable])
+                replacement=sep.join(['file',owner+'->party_ids[0]-1',owner+'->direction',
+                    'h1_npe_world_pose('+owner+','+variable+')'])
+                world_source=world_source.replace('actor_draw_bitmap('+prefix+sep,
+                    'actor_draw_bitmap('+replacement+sep)
+    (core/'world.c').write_bytes(world_source.encode('utf-8'))
+    view=(core/'world_view.inc').read_text(encoding='utf-8')
+    assert view.count('world->direction,1,&image')==1
+    view=view.replace('world->direction,1,&image','world->direction,h1_npe_world_pose(world,1),&image')
+    (core/'world_view.inc').write_bytes(view.encode('utf-8'))
     flags = ['-EL', '-march=mips32', '-mabi=32', '-msoft-float', '-mno-abicalls', '-G0',
              '-fno-pic', '-O2', '-ffreestanding', '-fno-builtin', '-fno-stack-protector',
              '-fno-strict-aliasing', '-ffunction-sections', '-fdata-sections', '-g0',
@@ -174,6 +221,7 @@ def main():
         write_package_file(package, ROOT/'docs/verification.md','NPE/verification.md')
         write_package_file(package, ROOT/'docs/touch-keys.md','NPE/touch-keys.md')
         write_package_file(package, ROOT/'docs/upstream-v0.2.md','NPE/docs/upstream-v0.2.md')
+        write_package_file(package, ROOT/'docs/movement.md','NPE/docs/movement.md')
         write_package_file(package, ROOT/'assets/licenses/NotoSansCJK-OFL.txt', 'NPE/assets/NotoSansCJK-OFL.txt')
         write_package_file(package, ROOT/'assets/licenses/GPL-2.0.txt','NPE/assets/GPL-2.0.txt')
     archive = dest/(name+'-install.zip')
